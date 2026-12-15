@@ -2,8 +2,10 @@
 pub enum Message{
     OpenSetup,
     CloseSetup,
-    BrowseFolder,
-    DirSelected(Option<std::path::PathBuf>),
+    CloseSetupViaDoneButton,
     SetupWindowOpened(iced::window::Id),
     SetupWindowClosed(iced::window::Id),
+    BrowseFolder,
+    DirSelected(Option<std::path::PathBuf>),
+    RepoUrlChange(String)
 }

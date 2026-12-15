@@ -1,6 +1,7 @@
 mod views;
 mod app;
 mod message;
+mod data_handel;
 
 fn main() -> iced::Result {
     iced::daemon(app::new, app::update, app::view)
