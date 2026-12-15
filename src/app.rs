@@ -7,6 +7,7 @@ use crate::views::setup_page::setup_page;
 pub struct RepoOverview {
     setup_window: Option<window::Id>,
     main_window: Option<window::Id>,
+    selected_directory: Option<std::path::PathBuf>,
 }
 
 pub fn new() -> (RepoOverview, Task<Message>) {
@@ -15,6 +16,7 @@ pub fn new() -> (RepoOverview, Task<Message>) {
     let state = RepoOverview {
         setup_window: None,
         main_window: Some(id),
+        selected_directory: None,
     };
 
     (state, task.discard())
@@ -50,6 +52,27 @@ pub fn update(state: &mut RepoOverview, message: Message) -> Task<Message> {
             }
             Task::none()
         }
+
+        Message::BrowseFolder => {
+            Task::perform(
+                async {
+                    rfd::AsyncFileDialog::new()
+                    .pick_folder()
+                    .await
+                    .map(|handle| handle.path().to_path_buf())
+                },
+                |path| Message::DirSelected(path)
+            )
+        }
+
+        Message::DirSelected(path) => {
+            if let Some(path) = path {
+                state.selected_directory = Some(path);
+                Task::none()
+            } else {
+                Task::none()
+            }
+        }
     }
 }
 
@@ -59,7 +82,7 @@ pub fn view(state: &RepoOverview, window: window::Id) -> Element<'_, Message> {
 
         _ => {
             match state.setup_window {
-                Some(id) if id == window => setup_page(),
+                Some(id) if id == window => setup_page(state.selected_directory.as_deref()),
 
                 _ => container(
                     text("Unknown window")

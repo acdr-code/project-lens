@@ -1,13 +1,19 @@
 use iced::widget::{column, text, button, text_input};
 use iced::Element;
 use crate::message::Message;
+use std::path::Path;
 
-pub fn setup_page() -> Element<'static ,Message> {
+pub fn setup_page<'a>(path: Option<&'a Path>) -> Element<'a, Message> {
     column![
         text("Add your project").size(32).width(iced::Length::Fill).align_x(iced::alignment::Horizontal::Center),
-        button("Browse"),
+        button("Browse").on_press(Message::BrowseFolder),
+        if let Some(path) = path {
+            text(path.display().to_string())
+        } else {
+            text("No folder selected")
+        },
         text("Repository Link:").size(16),
         text_input("Your Repository link here", ""),
-        button("Done"),
+        button("Done").on_press(Message::CloseSetup),
     ].into()
 }
