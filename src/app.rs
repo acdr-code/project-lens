@@ -3,13 +3,15 @@ use iced::widget::{container, text};
 use crate::message::Message;
 use crate::views::main_page::main_page;
 use crate::views::setup_page::setup_page;
-use crate::data_handel::storage::write_config;
+use crate::data_handel::storage::{write_config, load_config};
+use crate::data_handel::entry::ProjectEntry;
 
 pub struct RepoOverview {
     setup_window: Option<window::Id>,
     main_window: Option<window::Id>,
     selected_directory: Option<std::path::PathBuf>,
-    repo_url: String
+    repo_url: String,
+    project_info: Vec<ProjectEntry>
 }
 
 pub fn new() -> (RepoOverview, Task<Message>) {
@@ -19,7 +21,8 @@ pub fn new() -> (RepoOverview, Task<Message>) {
         setup_window: None,
         main_window: Some(id),
         selected_directory: None,
-        repo_url: String::new()
+        repo_url: String::new(),
+        project_info: load_config().expect("FAILED TO LOAD CONFIG FILES")
     };
 
     (state, task.discard())
@@ -114,7 +117,7 @@ pub fn update(state: &mut RepoOverview, message: Message) -> Task<Message> {
 
 pub fn view(state: &RepoOverview, window: window::Id) -> Element<'_, Message> {
     match state.main_window {
-        Some(id) if id == window => main_page(),
+        Some(id) if id == window => main_page(&state.project_info),
 
         _ => {
             match state.setup_window {
