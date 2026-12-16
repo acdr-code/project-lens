@@ -96,7 +96,16 @@ pub fn update(state: &mut RepoOverview, message: Message) -> Task<Message> {
                         let contents = format!("{}\n{}", writein, state.repo_url);
 
                         match write_config(&contents, &filename) {
-                            Ok(()) => window::close(id),
+                            Ok(()) => {
+                                state.project_info = match load_config() {
+                                    Ok(projects) => projects,
+                                    Err(error) => {
+                                        eprintln!("Failed to load configs: {error}");
+                                        state.project_info.clone()
+                                    }
+                                };
+                                window::close(id)
+                            },
                             Err(error) => {
                                 eprintln!("Failed to save config: {error}");
                                 Task::none()
