@@ -6,11 +6,14 @@ use crate::message::Message;
 pub fn main_page(projects: &[ProjectEntry]) -> Element<'_ ,Message> {
     let mut project_list: iced::widget::Column<'_, Message> = iced::widget::Column::new();
     
-    for project in projects {
+    for (index, project) in projects.iter().enumerate() {
         let project_card = column![
+            text!("-----------------------------------------------"),
             text!("Project Name: {}", project.name),
             text!("Project Path: {:?}", project.path),
-            text!("Project repo URL: {}", project.repo_url)
+            text!("Project repo URL: {}", project.repo_url),
+            button("See Info").on_press(Message::OpenProject(index)),
+            text!("-----------------------------------------------"),
         ];
 
         project_list = project_list.push(project_card);
