@@ -3,6 +3,7 @@ use iced::Element;
 use crate::data_handel::entry::ProjectEntry;
 use crate::message::Message;
 use crate::git_data::branch::{get_all_branches, get_current_branch};
+use crate::git_data::commit::get_last_commit_oid_description;
 use git2::Repository;
 
 pub fn project_page(project_info: &ProjectEntry) -> Element<'_, Message> {
@@ -26,6 +27,15 @@ pub fn project_page(project_info: &ProjectEntry) -> Element<'_, Message> {
 
             git_content.push(current_branch);
             git_content.push(all_branches);
+
+            match get_last_commit_oid_description(&repo) {
+                Ok((commit_oid, commit_description)) => {
+                    git_content.push(format!("Latest commit: {}", commit_oid));
+                    git_content.push(format!("Latest commit description: {}", commit_description));
+                },
+
+                Err(error) => git_content.push(format!("Git error: {}", error))
+            }
         }
 
         Err(error) => {
