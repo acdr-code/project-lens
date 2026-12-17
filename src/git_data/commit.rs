@@ -9,3 +9,16 @@ pub fn get_last_commit_oid_description(repo: &Repository)-> Result<(String, Stri
 
     Ok((commit_oid, description))
 }
+
+pub fn get_commits_amount(repo: &Repository) -> Result<usize, git2::Error> {
+    let mut rewalk = repo.revwalk()?;
+    let mut count:usize = 0;
+    rewalk.push_head()?;
+
+    for commit in rewalk {
+        commit?;
+        count += 1
+    };
+
+    Ok(count)
+}
