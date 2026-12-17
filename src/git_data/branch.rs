@@ -1,16 +1,7 @@
-use std::path::PathBuf;
 use git2::{Repository};
 
-pub fn get_current_branch(path: &PathBuf) -> Result<String, git2::Error> {
 
-    let repo = match Repository::open(path) {
-        Ok(repo) => repo,
-        Err(error) => {
-            println!("Error while opening Repo: {}", error);
-            return Err(error);
-        }
-    };
-    
+pub fn get_current_branch(repo: &Repository) -> Result<String, git2::Error> {
     let head = repo.head()?;
     
     let current_branch_name = head.shorthand().map(String::from);
@@ -21,4 +12,23 @@ pub fn get_current_branch(path: &PathBuf) -> Result<String, git2::Error> {
     };
 
     Ok(current_branch_name)
+}
+
+pub fn get_all_branches(repo: &Repository) -> Result<Vec<String>, git2::Error> {
+    let branches = repo.branches(None)?;
+    let mut all_branches_name = Vec::new();
+
+    for branch_result in branches {
+        let (branch_name, _branch_type) = branch_result?;
+
+        let branch_name = branch_name.name()?;
+
+        match branch_name {
+            Some(name) => all_branches_name.push(name.to_string()),
+
+            None => continue
+        };
+    }
+
+    Ok(all_branches_name)
 }
