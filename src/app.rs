@@ -1,5 +1,5 @@
 use iced::{Element, Task, window};
-use iced::widget::{container, text};
+use iced::widget::{container, text, scrollable};
 use crate::message::Message;
 use crate::views::main_page::main_page;
 use crate::views::project_page::project_page;
@@ -258,20 +258,22 @@ pub fn update(state: &mut RepoOverview, message: Message) -> Task<Message> {
 pub fn view(state: &RepoOverview, window: window::Id) -> Element<'_, Message> {
     match state.main_window {
         Some(id) if id == window => {
-            match state.current_page_on_main {
-                Page::Main => main_page(&state.project_info),
-                Page::Project => {
-                    if let Some(index) = state.selected_project_see_info {
-                        if let Some(project) = state.project_info.get(index) {
-                            project_page(project, state.github_info.as_ref(), state.github_load, state.github_error.as_ref(), state.latest_commit_github_info.as_ref(), state.latest_commit_github_load, state.latest_commit_github_error.as_ref())
+            scrollable(
+                match state.current_page_on_main {
+                    Page::Main => main_page(&state.project_info),
+                    Page::Project => {
+                        if let Some(index) = state.selected_project_see_info {
+                            if let Some(project) = state.project_info.get(index) {
+                                project_page(project, state.github_info.as_ref(), state.github_load, state.github_error.as_ref(), state.latest_commit_github_info.as_ref(), state.latest_commit_github_load, state.latest_commit_github_error.as_ref())
+                            } else {
+                                text("Project Not Found").into()
+                            }
                         } else {
                             text("Project Not Found").into()
                         }
-                    } else {
-                        text("Project Not Found").into()
-                    }
-                },
-            }
+                    },
+                }
+            ).into()
         },
 
         _ => {

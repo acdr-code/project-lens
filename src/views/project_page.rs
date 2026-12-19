@@ -1,5 +1,6 @@
-use iced::widget::{column, text, button};
+use iced::widget::{column, row, text, button, container, rule, Space};
 use iced::Element;
+use iced::{Length, alignment};
 use crate::data_handel::entry::ProjectEntry;
 use crate::github_data::github_repo_info::GitHubRepoInfo;
 use crate::github_data::github_commit_info::GitHubCommitInfo;
@@ -7,102 +8,99 @@ use crate::message::Message;
 use crate::git_data::branch::{get_all_branches, get_current_branch};
 use crate::git_data::commit::{get_last_commit_oid_description, get_commits_amount};
 use git2::Repository;
+use crate::style;
 
 pub fn project_page<'a>(project_info: &'a ProjectEntry, github_info: Option<&'a GitHubRepoInfo>, github_loading: bool, github_error: Option<&'a String>, latest_github_commit_info: Option<&'a GitHubCommitInfo>, latest_github_commit_loading: bool, latest_github_commit_error: Option<&'a String>) -> Element<'a, Message> {
     let project_name = &project_info.name;
     let project_path = &project_info.path;
-    let _project_repo_url = &project_info.repo_url;
+    let mut current_branch = "Unknown".to_string();
+    let mut all_branches = Vec::new();
+    let mut local_commit_sha = "Unknown".to_string();
+    let mut local_commit_message = "Unknown".to_string();
+    let mut commits_count = 0;
 
-    let mut git_content = Vec::new();
-
-    match Repository::open(project_path) { //debug mode
+    match Repository::open(project_path) {
         Ok(repo) => {
-            let current_branch = match get_current_branch(&repo) {
-                Ok(branch) => format!("Current branch: {}", branch),
-                Err(error) => format!("Git error: {}", error), //debug mode
-            };
-
-            let all_branches = match get_all_branches(&repo) {
-                Ok(branches) => format!("All branches: {}", branches.join(", ")),
-                Err(error) => format!("Git error: {}", error), //debug mode
-            };
-
-            git_content.push(current_branch);
-            git_content.push(all_branches);
-
-            match get_last_commit_oid_description(&repo) {
-                Ok((commit_oid, commit_description)) => {
-                    git_content.push(format!("Latest commit: {}", commit_oid));
-                    git_content.push(format!("Latest commit description: {}", commit_description));
-                },
-
-                Err(error) => git_content.push(format!("Git error: {}", error)) //debug mode
+            current_branch = get_current_branch(&repo).unwrap_or_else(|_| "Unknown".to_string());
+            all_branches = get_all_branches(&repo).unwrap_or_default();
+            if let Ok((sha, message)) = get_last_commit_oid_description(&repo) {
+                local_commit_sha = sha;
+                local_commit_message = message;
             }
-
-            match get_commits_amount(&repo) {
-                Ok(count) => git_content.push(format!("{} Commits on this repository", count)),
-                Err(error) => git_content.push(format!("Git error: {}", error)) //debug mode,
-            }
+            commits_count = get_commits_amount(&repo).unwrap_or(0);
         }
-
-        Err(error) => {
-            git_content.push(format!("Could not open Git repository: {}", error)); //debug mode
-        }
+        Err(_) => {}
     }
+
+    let git_card = container(column![
+        text("LOCAL GIT").size(12),
+        row![
+            column![text("Current Branch").size(12), text(current_branch).size(18)],
+            column![text("Total Commits").size(12), text(commits_count.to_string()).size(24)],
+        ].spacing(40),
+        rule::horizontal(1),
+        text("Latest Local Commit").size(14),
+        text(local_commit_message).size(16),
+        text(format!("SHA: {}", local_commit_sha)).size(11),
+        rule::horizontal(1),
+        text(format!("Branches: {}", all_branches.join(", "))).size(12),
+    ].spacing(16)).padding(18).width(Length::Fill).style(style::cards::project_card_style);
 
     let github_content = if github_loading {
-        column![
-            text("Loading GitHub information...")
-        ]
+        column![text("Loading GitHub information...")]
     } else if let Some(error) = github_error {
-        column![
-            text(format!("GitHub error: {}", error)) //debug mode
-        ]
+        column![text(format!("GitHub error: {}", error))] //debug mode
     } else if let Some(info) = github_info {
         column![
-            text(format!("Default branch: {}", info.default_branch.as_deref().unwrap_or("Unknown"))),
-            text(format!("Forks count: {}", info.forks_count.unwrap_or(0))),
-            text(format!("Open issues count: {}", info.issue_count.unwrap_or(0))),
-            text(format!("Repository size: {} KB", info.size_kb.unwrap_or(0))),
-            text(format!("Repository last update: {}", info.last_update.as_deref().unwrap_or("Unknown"))),
-        ]
+            row![
+                column![text("Forks").size(12), text(info.forks_count.unwrap_or(0).to_string()).size(24)],
+                column![text("Open Issues + PRs").size(12), text(info.issue_count.unwrap_or(0).to_string()).size(24)],
+            ].spacing(40),
+            rule::horizontal(1),
+            row![
+                column![text("Default Branch").size(12), text(info.default_branch.as_deref().unwrap_or("Unknown")).size(16)],
+                column![text("Size").size(12), text(format!("{} KB", info.size_kb.unwrap_or(0))).size(16)],
+            ].spacing(40),
+            rule::horizontal(1),
+            text(format!("Last Repository Update: {}", info.last_update.as_deref().unwrap_or("Unknown"))).size(12),
+        ].spacing(16)
     } else {
-        column![
-            text("GitHub information not available")
-        ]
+        column![text("GitHub information not available")]
     };
 
-    let latest_github_commit_content = if latest_github_commit_loading {
-        column![
-            text("Loading Latest remote commit...")
-        ]
+    let github_card = container(column![text("GITHUB REPOSITORY").size(12), github_content].spacing(16)).padding(18).width(Length::Fill).style(style::cards::project_card_style);
+
+    let latest_commit_content = if latest_github_commit_loading {
+        column![text("Loading latest remote commit...")]
     } else if let Some(error) = latest_github_commit_error {
-        column![
-            text(format!("Github error: {}", error)) //debug mode
-        ]
+        column![text(format!("GitHub error: {}", error))] //debug mode
     } else if let Some(info) = latest_github_commit_info {
         column![
-            text(format!("Latest Commit SHA: {}", info.sha)),
-            text(format!("Latest Commit author: {}", info.author)),
-            text(format!("Latest Commit message: {}", info.description)),
-            text(format!("Latest Commit date: {}", info.date)),
-        ]
+            text(&info.description).size(16),
+            rule::horizontal(1),
+            text(format!("Author: {}", info.author)).size(13),
+            text(format!("Date: {}", info.date)).size(12),
+            rule::horizontal(1),
+            text(format!("SHA: {}", info.sha)).size(11),
+        ].spacing(12)
     } else {
-        column![
-            text("Latest remote commit information not available")
-        ]
+        column![text("Latest remote commit information not available")]
     };
 
-    let mut page = column![
-        text!("{}", project_name).width(iced::Length::Fill).align_x(iced::alignment::Horizontal::Center),
-        button("<-").on_press(Message::BackToMainPageFromProjectPage),
-        github_content,
-        latest_github_commit_content
-   ];
+    let latest_commit_card = container(column![
+        text("LATEST REMOTE COMMIT").size(12),
+        latest_commit_content,
+    ]).padding(18).width(Length::Fill).style(style::cards::project_card_style);
 
-    for item in git_content {
-        page = page.push(text(item));
-    }
-
-    page.into()
+    column![
+        row![
+            button("←").on_press(Message::BackToMainPageFromProjectPage).padding([6, 12]).style(style::buttons::back_button_style),
+            Space::new().width(Length::Fill),
+            text(project_name).size(30),
+            Space::new().width(Length::Fill),
+        ].align_y(alignment::Vertical::Center),
+        git_card,
+        github_card,
+        latest_commit_card,
+    ].spacing(30).padding(32).width(Length::Fill).into()
 }
