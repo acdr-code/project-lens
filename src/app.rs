@@ -8,6 +8,8 @@ use crate::data_handel::storage::{write_config, load_config};
 use crate::data_handel::entry::ProjectEntry;
 use crate::github_data::github_repo_info::GitHubRepoInfo;
 use crate::github_data::repository::{detect_username_reponame, fetch_repo_info};
+use crate::github_data::github_commit_info::GitHubCommitInfo;
+use crate::github_data::commit::fetch_latest_commit;
 
 enum Page {
     Main,
@@ -24,7 +26,11 @@ pub struct RepoOverview {
     selected_project_see_info: Option<usize>,
     github_info: Option<GitHubRepoInfo>,
     github_load: bool,
-    github_error: Option<String>
+    github_error: Option<String>,
+    latest_commit_github_info: Option<GitHubCommitInfo>,
+    latest_commit_github_load: bool,
+    latest_commit_github_error: Option<String>,
+    active_github_request_id: u64,
 }
 
 pub fn new() -> (RepoOverview, Task<Message>) {
@@ -40,7 +46,11 @@ pub fn new() -> (RepoOverview, Task<Message>) {
         selected_project_see_info: None,
         github_info: None,
         github_load: false,
-        github_error: None
+        github_error: None,
+        latest_commit_github_info: None,
+        latest_commit_github_load: false,
+        latest_commit_github_error: None,
+        active_github_request_id: 0,
     };
 
     (state, task.discard())
@@ -83,6 +93,11 @@ pub fn update(state: &mut RepoOverview, message: Message) -> Task<Message> {
             state.github_info = None;
             state.github_load = true;
             state.github_error = None;
+            state.latest_commit_github_info = None;
+            state.latest_commit_github_load = true;
+            state.latest_commit_github_error = None;
+            state.active_github_request_id += 1;
+            let request_id = state.active_github_request_id;
 
             let project = &state.project_info[index];
 
@@ -92,13 +107,15 @@ pub fn update(state: &mut RepoOverview, message: Message) -> Task<Message> {
                     println!("Github Error: {error}"); //debug mode
                     state.github_load = false;
                     state.github_error = Some(error);
+                    state.latest_commit_github_load = false;
                     return Task::none();
                 }
             };
 
             Task::perform(
                 fetch_repo_info(owner, repo_name),
-                |result| Message::GithubInfoLoaded(
+                move |result| Message::GithubInfoLoaded(
+                    request_id,
                     result.map_err(|error| error.to_string())
                 )
             )
@@ -135,12 +152,65 @@ pub fn update(state: &mut RepoOverview, message: Message) -> Task<Message> {
             Task::none()
         }
 
-        Message::GithubInfoLoaded(result) => {
+        Message::GithubInfoLoaded(request_id, result) => {
+            if request_id != state.active_github_request_id {
+                return Task::none();
+            }
+
             state.github_load = false;
 
             match result {
-                Ok(info) => state.github_info = Some(info),
-                Err(error) => state.github_error = Some(error)
+                Ok(info) => {
+                    let default_branch = info.default_branch.clone();
+
+                    state.github_info = Some(info);
+
+                    let Some(index) = state.selected_project_see_info else {
+                        return Task::none();
+                    };
+
+                    let project = &state.project_info[index];
+
+                    let (owner, repo_name) = match detect_username_reponame(project.repo_url.clone()) {
+                        Ok(data) => data,
+                        Err(error) => {
+                            state.latest_commit_github_load = false;
+                            state.latest_commit_github_error = Some(error);
+                            return Task::none();
+                        }
+                    };
+
+                    Task::perform(
+                        fetch_latest_commit(owner, repo_name, default_branch),
+                        move |result| Message::LatestCommitGithubInfoLoaded(
+                            request_id,
+                            result
+                        )
+                    )
+                }
+
+                Err(error) => {
+                    state.github_error = Some(error);
+                    state.latest_commit_github_load = false;
+                    Task::none()
+                }
+            }
+        }
+
+        Message::LatestCommitGithubInfoLoaded(request_id, result) => {
+            if request_id != state.active_github_request_id {
+                return Task::none();
+            }
+
+            state.latest_commit_github_load = false;
+
+            match result {
+                Ok(info) => {
+                    state.latest_commit_github_info = Some(info);
+                }
+                Err(error) => {
+                    state.latest_commit_github_error = Some(error);
+                }
             }
 
             Task::none()
@@ -193,7 +263,7 @@ pub fn view(state: &RepoOverview, window: window::Id) -> Element<'_, Message> {
                 Page::Project => {
                     if let Some(index) = state.selected_project_see_info {
                         if let Some(project) = state.project_info.get(index) {
-                            project_page(project, state.github_info.as_ref(), state.github_load, state.github_error.as_ref())
+                            project_page(project, state.github_info.as_ref(), state.github_load, state.github_error.as_ref(), state.latest_commit_github_info.as_ref(), state.latest_commit_github_load, state.latest_commit_github_error.as_ref())
                         } else {
                             text("Project Not Found").into()
                         }

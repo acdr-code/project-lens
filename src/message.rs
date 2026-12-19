@@ -1,4 +1,5 @@
 use crate::github_data::github_repo_info::GitHubRepoInfo;
+use crate::github_data::github_commit_info::GitHubCommitInfo;
 
 #[derive(Debug, Clone)]
 pub enum Message{
@@ -22,5 +23,7 @@ pub enum Message{
 
     RepoUrlChange(String),
 
-    GithubInfoLoaded(Result<GitHubRepoInfo, String>)
+    GithubInfoLoaded(u64, Result<GitHubRepoInfo, String>),
+
+    LatestCommitGithubInfoLoaded(u64, Result<GitHubCommitInfo, String>),
 }
