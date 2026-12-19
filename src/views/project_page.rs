@@ -1,19 +1,20 @@
 use iced::widget::{column, text, button};
 use iced::Element;
 use crate::data_handel::entry::ProjectEntry;
+use crate::github_data::github_repo_info::GitHubRepoInfo;
 use crate::message::Message;
 use crate::git_data::branch::{get_all_branches, get_current_branch};
 use crate::git_data::commit::{get_last_commit_oid_description, get_commits_amount};
 use git2::Repository;
 
-pub fn project_page(project_info: &ProjectEntry) -> Element<'_, Message> {
+pub fn project_page<'a>(project_info: &'a ProjectEntry, github_info: Option<&'a GitHubRepoInfo>, github_loading: bool, github_error: Option<&'a String>) -> Element<'a, Message> {
     let project_name = &project_info.name;
     let project_path = &project_info.path;
     let _project_repo_url = &project_info.repo_url;
 
     let mut git_content = Vec::new();
 
-    match Repository::open(project_path) {
+    match Repository::open(project_path) { //debug mode
         Ok(repo) => {
             let current_branch = match get_current_branch(&repo) {
                 Ok(branch) => format!("Current branch: {}", branch),
@@ -48,10 +49,33 @@ pub fn project_page(project_info: &ProjectEntry) -> Element<'_, Message> {
         }
     }
 
+    let github_content = if github_loading {
+        column![
+            text("Loading GitHub information...")
+        ]
+    } else if let Some(error) = github_error {
+        column![
+            text(format!("GitHub error: {}", error))
+        ]
+    } else if let Some(info) = github_info {
+        column![
+            text(format!("Default branch: {}", info.default_branch.as_deref().unwrap_or("Unknown"))),
+            text(format!("Forks count: {}", info.forks_count.unwrap_or(0))),
+            text(format!("Open issues count: {}", info.issue_count.unwrap_or(0))),
+            text(format!("Repository size: {} KB", info.size_kb.unwrap_or(0))),
+            text(format!("Repository last update: {}", info.last_update.as_deref().unwrap_or("Unknown"))),
+        ]
+    } else {
+        column![
+            text("GitHub information not available")
+        ]
+    };
+
     let mut page = column![
         text!("{}", project_name).width(iced::Length::Fill).align_x(iced::alignment::Horizontal::Center),
         button("<-").on_press(Message::BackToMainPageFromProjectPage),
-    ];
+        github_content
+   ];
 
     for item in git_content {
         page = page.push(text(item));

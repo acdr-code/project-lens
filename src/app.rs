@@ -6,6 +6,8 @@ use crate::views::project_page::project_page;
 use crate::views::setup_page::setup_page;
 use crate::data_handel::storage::{write_config, load_config};
 use crate::data_handel::entry::ProjectEntry;
+use crate::github_data::github_repo_info::GitHubRepoInfo;
+use crate::github_data::repository::{detect_username_reponame, fetch_repo_info};
 
 enum Page {
     Main,
@@ -20,6 +22,9 @@ pub struct RepoOverview {
     project_info: Vec<ProjectEntry>,
     current_page_on_main: Page,
     selected_project_see_info: Option<usize>,
+    github_info: Option<GitHubRepoInfo>,
+    github_load: bool,
+    github_error: Option<String>
 }
 
 pub fn new() -> (RepoOverview, Task<Message>) {
@@ -33,6 +38,9 @@ pub fn new() -> (RepoOverview, Task<Message>) {
         project_info: load_config().expect("FAILED TO LOAD CONFIG FILES"),
         current_page_on_main: Page::Main,
         selected_project_see_info: None,
+        github_info: None,
+        github_load: false,
+        github_error: None
     };
 
     (state, task.discard())
@@ -72,7 +80,28 @@ pub fn update(state: &mut RepoOverview, message: Message) -> Task<Message> {
         Message::OpenProject(index) => {
             state.selected_project_see_info = Some(index);
             state.current_page_on_main = Page::Project;
-            Task::none()
+            state.github_info = None;
+            state.github_load = true;
+            state.github_error = None;
+
+            let project = &state.project_info[index];
+
+            let (owner, repo_name) = match detect_username_reponame(project.repo_url.clone()) {
+                Ok(data) => data,
+                Err(error) => {
+                    println!("Github Error: {error}"); //debug mode
+                    state.github_load = false;
+                    state.github_error = Some(error);
+                    return Task::none();
+                }
+            };
+
+            Task::perform(
+                fetch_repo_info(owner, repo_name),
+                |result| Message::GithubInfoLoaded(
+                    result.map_err(|error| error.to_string())
+                )
+            )
         }
 
         Message::BackToMainPageFromProjectPage => {
@@ -103,6 +132,17 @@ pub fn update(state: &mut RepoOverview, message: Message) -> Task<Message> {
 
         Message::RepoUrlChange(value) => {
             state.repo_url = value;
+            Task::none()
+        }
+
+        Message::GithubInfoLoaded(result) => {
+            state.github_load = false;
+
+            match result {
+                Ok(info) => state.github_info = Some(info),
+                Err(error) => state.github_error = Some(error)
+            }
+
             Task::none()
         }
 
@@ -153,7 +193,7 @@ pub fn view(state: &RepoOverview, window: window::Id) -> Element<'_, Message> {
                 Page::Project => {
                     if let Some(index) = state.selected_project_see_info {
                         if let Some(project) = state.project_info.get(index) {
-                            project_page(project)
+                            project_page(project, state.github_info.as_ref(), state.github_load, state.github_error.as_ref())
                         } else {
                             text("Project Not Found").into()
                         }

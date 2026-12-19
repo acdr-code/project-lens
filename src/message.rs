@@ -1,3 +1,5 @@
+use crate::github_data::github_repo_info::GitHubRepoInfo;
+
 #[derive(Debug, Clone)]
 pub enum Message{
     OpenSetup,
@@ -18,5 +20,7 @@ pub enum Message{
 
     DirSelected(Option<std::path::PathBuf>),
 
-    RepoUrlChange(String)
+    RepoUrlChange(String),
+
+    GithubInfoLoaded(Result<GitHubRepoInfo, String>)
 }
