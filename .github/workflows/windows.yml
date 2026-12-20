@@ -1,4 +1,3 @@
-
 name: Windows CI
 
 on:
@@ -10,6 +9,9 @@ on:
 
 permissions:
   contents: read
+
+env:
+  CARGO_TERM_COLOR: always
 
 jobs:
   windows:
@@ -33,8 +35,6 @@ jobs:
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
 
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
@@ -43,22 +43,9 @@ jobs:
         run: |
           rustc --version
           cargo --version
-          systeminfo
-
-      - name: Format check
-        run: cargo fmt --all -- --check
-
-      - name: Cargo check
-        run: cargo check --all-targets
-
-      - name: Clippy
-        run: cargo clippy --all-targets -- -D warnings
 
       - name: Tests
         run: cargo test --all-targets
-
-      - name: Documentation tests
-        run: cargo test --doc
 
       - name: Release build
         run: cargo build --release

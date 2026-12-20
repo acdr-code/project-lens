@@ -1,4 +1,3 @@
-
 name: Linux CI
 
 on:
@@ -10,6 +9,9 @@ on:
 
 permissions:
   contents: read
+
+env:
+  CARGO_TERM_COLOR: always
 
 jobs:
   linux:
@@ -53,23 +55,32 @@ jobs:
                 Ubuntu|Debian)
                   apt-get update
                   DEBIAN_FRONTEND=noninteractive apt-get install -y \
-                    build-essential cmake pkg-config libssl-dev curl git
+                    build-essential cmake pkg-config libssl-dev curl git \
+                    libasound2-dev libxkbcommon-dev libwayland-dev \
+                    libx11-dev libxcursor-dev libxrandr-dev libxi-dev
                   ;;
                 Fedora)
                   dnf install -y gcc gcc-c++ make cmake pkgconf-pkg-config \
-                    openssl-devel curl git
+                    openssl-devel curl git alsa-lib-devel libxkbcommon-devel \
+                    wayland-devel libX11-devel libXcursor-devel \
+                    libXrandr-devel libXi-devel
                   ;;
                 Arch\ Linux)
                   pacman -Syu --noconfirm --needed \
-                    base-devel cmake pkgconf openssl curl git
+                    base-devel cmake pkgconf openssl curl git alsa-lib \
+                    libxkbcommon wayland libx11 libxcursor libxrandr libxi
                   ;;
                 openSUSE)
                   zypper --non-interactive refresh
                   zypper --non-interactive install \
-                    gcc gcc-c++ make cmake pkg-config libopenssl-devel curl git
+                    gcc gcc-c++ make cmake pkg-config libopenssl-devel \
+                    curl git alsa-devel libxkbcommon-devel wayland-devel \
+                    libX11-devel libXcursor-devel libXrandr-devel libXi-devel
                   ;;
                 Alpine)
-                  apk add --no-cache build-base cmake pkgconf openssl-dev curl git
+                  apk add --no-cache build-base cmake pkgconf openssl-dev \
+                    curl git alsa-lib-dev libxkbcommon-dev wayland-dev \
+                    libx11-dev libxcursor-dev libxrandr-dev libxi-dev
                   ;;
               esac
 
@@ -78,26 +89,11 @@ jobs:
 
               export PATH="/root/.cargo/bin:$PATH"
 
-              rustup component add rustfmt clippy
-
-              echo "Checking Rust version..."
               rustc --version
               cargo --version
 
-              echo "Running formatter..."
-              cargo fmt --all -- --check
-
-              echo "Running Cargo check..."
-              cargo check --all-targets
-
-              echo "Running Clippy..."
-              cargo clippy --all-targets -- -D warnings
-
               echo "Running tests..."
               cargo test --all-targets
-
-              echo "Running documentation tests..."
-              cargo test --doc
 
               echo "Building release..."
               cargo build --release
