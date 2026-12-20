@@ -40,7 +40,6 @@ pub fn load_config() -> std::io::Result<Vec<ProjectEntry>> {
             };
             let project_name = project_name.to_string();
 
-            
             let project = ProjectEntry {
                 name: project_name,
                 path: project_path,
@@ -48,9 +47,8 @@ pub fn load_config() -> std::io::Result<Vec<ProjectEntry>> {
             };
 
             projects.push(project);
-
         }
-    };
+    }
 
     Ok(projects)
 }

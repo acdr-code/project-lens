@@ -1,19 +1,19 @@
-use iced::{Element, Task, window};
-use iced::widget::{container, text, scrollable};
+use crate::data_handel::entry::ProjectEntry;
+use crate::data_handel::storage::{load_config, write_config};
+use crate::github_data::commit::fetch_latest_commit;
+use crate::github_data::github_commit_info::GitHubCommitInfo;
+use crate::github_data::github_repo_info::GitHubRepoInfo;
+use crate::github_data::repository::{detect_username_reponame, fetch_repo_info};
 use crate::message::Message;
 use crate::views::main_page::main_page;
 use crate::views::project_page::project_page;
 use crate::views::setup_page::setup_page;
-use crate::data_handel::storage::{write_config, load_config};
-use crate::data_handel::entry::ProjectEntry;
-use crate::github_data::github_repo_info::GitHubRepoInfo;
-use crate::github_data::repository::{detect_username_reponame, fetch_repo_info};
-use crate::github_data::github_commit_info::GitHubCommitInfo;
-use crate::github_data::commit::fetch_latest_commit;
+use iced::widget::{container, scrollable, text};
+use iced::{Element, Task, window};
 
 enum Page {
     Main,
-    Project
+    Project,
 }
 
 pub struct RepoOverview {
@@ -108,7 +108,7 @@ pub fn update(state: &mut RepoOverview, message: Message) -> Task<Message> {
             let (owner, repo_name) = match detect_username_reponame(project.repo_url.clone()) {
                 Ok(data) => data,
                 Err(error) => {
-                    println!("Github Error: {error}"); //debug mode
+                    println!("Github Error: {error}");
                     state.github_load = false;
                     state.github_error = Some(error);
                     state.latest_commit_github_load = false;
@@ -116,13 +116,9 @@ pub fn update(state: &mut RepoOverview, message: Message) -> Task<Message> {
                 }
             };
 
-            Task::perform(
-                fetch_repo_info(owner, repo_name),
-                move |result| Message::GithubInfoLoaded(
-                    request_id,
-                    result.map_err(|error| error.to_string())
-                )
-            )
+            Task::perform(fetch_repo_info(owner, repo_name), move |result| {
+                Message::GithubInfoLoaded(request_id, result.map_err(|error| error.to_string()))
+            })
         }
 
         Message::BackToMainPageFromProjectPage => {
@@ -130,17 +126,15 @@ pub fn update(state: &mut RepoOverview, message: Message) -> Task<Message> {
             Task::none()
         }
 
-        Message::BrowseFolder => {
-            Task::perform(
-                async {
-                    rfd::AsyncFileDialog::new()
+        Message::BrowseFolder => Task::perform(
+            async {
+                rfd::AsyncFileDialog::new()
                     .pick_folder()
                     .await
                     .map(|handle| handle.path().to_path_buf())
-                },
-                |path| Message::DirSelected(path)
-            )
-        }
+            },
+            |path| Message::DirSelected(path),
+        ),
 
         Message::DirSelected(path) => {
             if let Some(path) = path {
@@ -175,21 +169,19 @@ pub fn update(state: &mut RepoOverview, message: Message) -> Task<Message> {
 
                     let project = &state.project_info[index];
 
-                    let (owner, repo_name) = match detect_username_reponame(project.repo_url.clone()) {
-                        Ok(data) => data,
-                        Err(error) => {
-                            state.latest_commit_github_load = false;
-                            state.latest_commit_github_error = Some(error);
-                            return Task::none();
-                        }
-                    };
+                    let (owner, repo_name) =
+                        match detect_username_reponame(project.repo_url.clone()) {
+                            Ok(data) => data,
+                            Err(error) => {
+                                state.latest_commit_github_load = false;
+                                state.latest_commit_github_error = Some(error);
+                                return Task::none();
+                            }
+                        };
 
                     Task::perform(
                         fetch_latest_commit(owner, repo_name, default_branch),
-                        move |result| Message::LatestCommitGithubInfoLoaded(
-                            request_id,
-                            result
-                        )
+                        move |result| Message::LatestCommitGithubInfoLoaded(request_id, result),
                     )
                 }
 
@@ -240,7 +232,7 @@ pub fn update(state: &mut RepoOverview, message: Message) -> Task<Message> {
                                     }
                                 };
                                 window::close(id)
-                            },
+                            }
                             Err(error) => {
                                 eprintln!("Failed to save config: {error}");
                                 Task::none()
@@ -261,34 +253,37 @@ pub fn update(state: &mut RepoOverview, message: Message) -> Task<Message> {
 
 pub fn view(state: &RepoOverview, window: window::Id) -> Element<'_, Message> {
     match state.main_window {
-        Some(id) if id == window => {
-            scrollable(
-                match state.current_page_on_main {
-                    Page::Main => main_page(&state.project_info),
-                    Page::Project => {
-                        if let Some(index) = state.selected_project_see_info {
-                            if let Some(project) = state.project_info.get(index) {
-                                project_page(project, state.github_info.as_ref(), state.github_load, state.github_error.as_ref(), state.latest_commit_github_info.as_ref(), state.latest_commit_github_load, state.latest_commit_github_error.as_ref())
-                            } else {
-                                text("Project Not Found").into()
-                            }
-                        } else {
-                            text("Project Not Found").into()
-                        }
-                    },
+        Some(id) if id == window => scrollable(match state.current_page_on_main {
+            Page::Main => main_page(&state.project_info),
+            Page::Project => {
+                if let Some(index) = state.selected_project_see_info {
+                    if let Some(project) = state.project_info.get(index) {
+                        project_page(
+                            project,
+                            state.github_info.as_ref(),
+                            state.github_load,
+                            state.github_error.as_ref(),
+                            state.latest_commit_github_info.as_ref(),
+                            state.latest_commit_github_load,
+                            state.latest_commit_github_error.as_ref(),
+                        )
+                    } else {
+                        text("Project Not Found").into()
+                    }
+                } else {
+                    text("Project Not Found").into()
                 }
-            ).into()
-        },
-
-        _ => {
-            match state.setup_window {
-                Some(id) if id == window => setup_page(state.selected_directory.as_deref(), &state.repo_url),
-
-                _ => container(
-                    text("Unknown window")
-                ).into(),
             }
-        }
+        })
+        .into(),
+
+        _ => match state.setup_window {
+            Some(id) if id == window => {
+                setup_page(state.selected_directory.as_deref(), &state.repo_url)
+            }
+
+            _ => container(text("Unknown window")).into(),
+        },
     }
 }
 

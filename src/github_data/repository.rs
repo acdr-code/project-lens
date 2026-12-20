@@ -13,12 +13,12 @@ pub fn detect_username_reponame(url: String) -> Result<(String, String), String>
 
     let owner = match owner {
         Some(owner) => owner,
-        None => return Err("Invalid Github URL".to_string())
+        None => return Err("Invalid Github URL".to_string()),
     };
 
     let repo_name = match repo_name {
         Some(repo_name) => repo_name,
-        None => return Err("Invalid Github URL".to_string())
+        None => return Err("Invalid Github URL".to_string()),
     };
 
     let owner = owner.to_string();
@@ -45,7 +45,7 @@ pub async fn fetch_repo_info(owner: String, repo_name: String) -> octocrab::Resu
         forks_count,
         issue_count,
         size_kb: size,
-        last_update
+        last_update,
     };
 
     Ok(result)

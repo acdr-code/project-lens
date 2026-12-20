@@ -1,12 +1,11 @@
 use iced::widget::button;
 use iced::{Background, Border, Color};
 
-pub fn default_button_style(
-    theme: &iced::Theme,
-    _status: button::Status,
-) -> button::Style {
+pub fn default_button_style(theme: &iced::Theme, _status: button::Status) -> button::Style {
     button::Style {
-        background: Some(Background::Color(theme.extended_palette().primary.base.color)),
+        background: Some(Background::Color(
+            theme.extended_palette().primary.base.color,
+        )),
         text_color: Color::BLACK,
         border: Border {
             radius: 18.0.into(),
@@ -34,7 +33,11 @@ pub fn add_project_button_style(_theme: &iced::Theme, _status: button::Status) -
     button::Style {
         background: Some(Background::Color(Color::from_rgb8(75, 170, 170))),
         text_color: Color::WHITE,
-        border: Border { radius: 18.0.into(), width: 0.0, color: Color::TRANSPARENT },
+        border: Border {
+            radius: 18.0.into(),
+            width: 0.0,
+            color: Color::TRANSPARENT,
+        },
         ..Default::default()
     }
 }

@@ -10,7 +10,7 @@ pub fn app_theme() -> Theme {
             primary: iced::Color::from_rgb8(138, 180, 248),
             success: iced::Color::from_rgb8(129, 199, 132),
             danger: iced::Color::from_rgb8(239, 120, 120),
-            warning: iced::Color::from_rgb8(239, 120, 120)
+            warning: iced::Color::from_rgb8(239, 120, 120),
         },
     )
 }

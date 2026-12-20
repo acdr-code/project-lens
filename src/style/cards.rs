@@ -1,9 +1,7 @@
 use iced::widget::container;
 use iced::{Border, Color};
 
-pub fn project_card_style(
-    _theme: &iced::Theme,
-) -> container::Style {
+pub fn project_card_style(_theme: &iced::Theme) -> container::Style {
     container::Style {
         background: None,
         border: Border {

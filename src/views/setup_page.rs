@@ -1,9 +1,8 @@
-
-use iced::widget::{column, text, button, text_input, container};
-use iced::Element;
 use crate::message::Message;
-use std::path::Path;
 use crate::style;
+use iced::Element;
+use iced::widget::{button, column, container, text, text_input};
+use std::path::Path;
 
 pub fn setup_page<'a>(path: Option<&'a Path>, repo_url: &'a str) -> Element<'a, Message> {
     let path_content = if let Some(path) = path {
@@ -15,16 +14,32 @@ pub fn setup_page<'a>(path: Option<&'a Path>, repo_url: &'a str) -> Element<'a, 
     let setup_card = container(
         column![
             text("Project Directory").size(18),
-            button("Browse").on_press(Message::BrowseFolder).style(style::buttons::default_button_style),
+            button("Browse")
+                .on_press(Message::BrowseFolder)
+                .style(style::buttons::default_button_style),
             path_content,
             text("GitHub Repository URL").size(18),
-            text_input("https://github.com/owner/repository", repo_url).on_input(Message::RepoUrlChange),
-            button("Add Project").on_press(Message::CloseSetupViaDoneButton).style(style::buttons::default_button_style),
-        ].spacing(16)
-    ).padding(24).width(iced::Length::Fill).style(style::cards::project_card_style);
+            text_input("https://github.com/owner/repository", repo_url)
+                .on_input(Message::RepoUrlChange),
+            button("Add Project")
+                .on_press(Message::CloseSetupViaDoneButton)
+                .style(style::buttons::default_button_style),
+        ]
+        .spacing(16),
+    )
+    .padding(24)
+    .width(iced::Length::Fill)
+    .style(style::cards::project_card_style);
 
     column![
-        text("Add New Project").size(32).width(iced::Length::Fill).align_x(iced::alignment::Horizontal::Center),
+        text("Add New Project")
+            .size(32)
+            .width(iced::Length::Fill)
+            .align_x(iced::alignment::Horizontal::Center),
         setup_card,
-    ].spacing(24).padding(32).width(iced::Length::Fill).into()
+    ]
+    .spacing(24)
+    .padding(32)
+    .width(iced::Length::Fill)
+    .into()
 }

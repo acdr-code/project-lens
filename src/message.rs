@@ -1,8 +1,8 @@
-use crate::github_data::github_repo_info::GitHubRepoInfo;
 use crate::github_data::github_commit_info::GitHubCommitInfo;
+use crate::github_data::github_repo_info::GitHubRepoInfo;
 
 #[derive(Debug, Clone)]
-pub enum Message{
+pub enum Message {
     WindowClosed(iced::window::Id),
 
     OpenSetup,
@@ -14,7 +14,7 @@ pub enum Message{
     OpenProject(usize),
 
     BackToMainPageFromProjectPage,
-    
+
     SetupWindowOpened(iced::window::Id),
 
     BrowseFolder,
