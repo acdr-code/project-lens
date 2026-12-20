@@ -78,7 +78,7 @@ jobs:
                     libX11-devel libXcursor-devel libXrandr-devel libXi-devel
                   ;;
                 Alpine)
-                  apk add --no-cache build-base cmake pkgconf openssl-dev \
+                  apk add --no-cache build-base cmake pkgconf openssl-dev openssl-libs-static zlib-dev zlib-static curl git alsa-lib-dev libxkbcommon-dev wayland-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev \
                     curl git alsa-lib-dev libxkbcommon-dev wayland-dev \
                     libx11-dev libxcursor-dev libxrandr-dev libxi-dev
                   ;;
