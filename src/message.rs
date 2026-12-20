@@ -3,6 +3,8 @@ use crate::github_data::github_commit_info::GitHubCommitInfo;
 
 #[derive(Debug, Clone)]
 pub enum Message{
+    WindowClosed(iced::window::Id),
+
     OpenSetup,
 
     CloseSetup,
@@ -14,8 +16,6 @@ pub enum Message{
     BackToMainPageFromProjectPage,
     
     SetupWindowOpened(iced::window::Id),
-
-    SetupWindowClosed(iced::window::Id),
 
     BrowseFolder,
 

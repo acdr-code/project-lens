@@ -58,6 +58,17 @@ pub fn new() -> (RepoOverview, Task<Message>) {
 
 pub fn update(state: &mut RepoOverview, message: Message) -> Task<Message> {
     match message {
+        Message::WindowClosed(id) => {
+            if state.main_window == Some(id) {
+                iced::exit()
+            } else if state.setup_window == Some(id) {
+                state.setup_window = None;
+                Task::none()
+            } else {
+                Task::none()
+            }
+        }
+
         Message::OpenSetup => {
             if state.setup_window.is_none() {
                 let (id, task) = window::open(window::Settings::default());
@@ -78,13 +89,6 @@ pub fn update(state: &mut RepoOverview, message: Message) -> Task<Message> {
             } else {
                 Task::none()
             }
-        }
-
-        Message::SetupWindowClosed(id) => {
-            if state.setup_window == Some(id) {
-                state.setup_window = None;
-            }
-            Task::none()
         }
 
         Message::OpenProject(index) => {
@@ -289,5 +293,5 @@ pub fn view(state: &RepoOverview, window: window::Id) -> Element<'_, Message> {
 }
 
 pub fn subscription(_state: &RepoOverview) -> iced::Subscription<Message> {
-    window::close_events().map(Message::SetupWindowClosed)
+    window::close_events().map(Message::WindowClosed)
 }
