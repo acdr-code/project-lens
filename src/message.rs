@@ -23,6 +23,10 @@ pub enum Message {
 
     RepoUrlChange(String),
 
+    ApiChanged(String),
+
+    AICompleted(Result<String, String>),
+
     GithubInfoLoaded(u64, Result<GitHubRepoInfo, String>),
 
     LatestCommitGithubInfoLoaded(u64, Result<GitHubCommitInfo, String>),

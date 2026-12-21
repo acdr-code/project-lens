@@ -18,6 +18,9 @@ pub fn project_page<'a>(
     latest_github_commit_info: Option<&'a GitHubCommitInfo>,
     latest_github_commit_loading: bool,
     latest_github_commit_error: Option<&'a String>,
+    ai_info: Option<&'a String>,
+    ai_load: bool,
+    ai_error: Option<&'a String>,
 ) -> Element<'a, Message> {
     let project_name = &project_info.name;
     let project_path = &project_info.path;
@@ -148,6 +151,21 @@ pub fn project_page<'a>(
     .width(Length::Fill)
     .style(style::cards::project_card_style);
 
+    let ai_message = if ai_load {
+        column![text("Loading AI-Analyze result")]
+    } else if let Some(error) = ai_error {
+        column![text(error)] //debug mode
+    } else if let Some(info) = ai_info {
+        column![text(info).size(16)].spacing(12)
+    } else {
+        column![text("AI analyze result is not available/not started")]
+    };
+
+    let ai_message_card = container(column![text("AI RESULT").size(12), ai_message])
+        .padding(18)
+        .width(Length::Fill)
+        .style(style::cards::project_card_style);
+
     column![
         row![
             button("←")
@@ -162,6 +180,7 @@ pub fn project_page<'a>(
         git_card,
         github_card,
         latest_commit_card,
+        ai_message_card
     ]
     .spacing(30)
     .padding(32)

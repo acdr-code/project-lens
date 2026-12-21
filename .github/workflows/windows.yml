@@ -1,3 +1,4 @@
+
 name: Windows CI
 
 on:
@@ -36,8 +37,27 @@ jobs:
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
 
+      - name: Install Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
+
+      - name: Set up Python environment
+        shell: pwsh
+        run: |
+          python -m venv .venv
+          .\.venv\Scripts\python.exe -m pip install --upgrade pip
+          .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+
+      - name: Test Python
+        shell: pwsh
+        run: |
+          .\.venv\Scripts\python.exe --version
+          .\.venv\Scripts\python.exe -m compileall -q ai_analyze
+          .\.venv\Scripts\python.exe ai_analyze/ci_smoke_test.py
 
       - name: Show environment
         run: |

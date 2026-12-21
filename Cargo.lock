@@ -2911,6 +2911,7 @@ dependencies = [
  "iced",
  "octocrab",
  "rfd",
+ "tokio",
 ]
 
 [[package]]

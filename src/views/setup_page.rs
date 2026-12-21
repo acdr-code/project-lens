@@ -4,7 +4,11 @@ use iced::Element;
 use iced::widget::{button, column, container, text, text_input};
 use std::path::Path;
 
-pub fn setup_page<'a>(path: Option<&'a Path>, repo_url: &'a str) -> Element<'a, Message> {
+pub fn setup_page<'a>(
+    path: Option<&'a Path>,
+    repo_url: &'a str,
+    api: &'a str,
+) -> Element<'a, Message> {
     let path_content = if let Some(path) = path {
         text(path.display().to_string())
     } else {
@@ -20,7 +24,13 @@ pub fn setup_page<'a>(path: Option<&'a Path>, repo_url: &'a str) -> Element<'a, 
             path_content,
             text("GitHub Repository URL").size(18),
             text_input("https://github.com/owner/repository", repo_url)
-                .on_input(Message::RepoUrlChange),
+                .on_input(Message::RepoUrlChange)
+                .on_paste(Message::RepoUrlChange),
+            text("Open Router api key (optional - for AI features)"),
+            text_input("Your API-key here", api)
+                .on_input(Message::ApiChanged)
+                .on_paste(Message::ApiChanged)
+                .secure(true),
             button("Add Project")
                 .on_press(Message::CloseSetupViaDoneButton)
                 .style(style::buttons::default_button_style),

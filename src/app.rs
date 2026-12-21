@@ -1,3 +1,4 @@
+use crate::ai_data::runpy;
 use crate::data_handel::entry::ProjectEntry;
 use crate::data_handel::storage::{load_config, write_config};
 use crate::github_data::commit::fetch_latest_commit;
@@ -19,17 +20,28 @@ enum Page {
 pub struct RepoOverview {
     setup_window: Option<window::Id>,
     main_window: Option<window::Id>,
+
     selected_directory: Option<std::path::PathBuf>,
     repo_url: String,
+    api: String,
+
+    ai_result: Option<String>,
+    ai_load: bool,
+    ai_error: Option<String>,
+
     project_info: Vec<ProjectEntry>,
+
     current_page_on_main: Page,
     selected_project_see_info: Option<usize>,
+
     github_info: Option<GitHubRepoInfo>,
     github_load: bool,
     github_error: Option<String>,
+
     latest_commit_github_info: Option<GitHubCommitInfo>,
     latest_commit_github_load: bool,
     latest_commit_github_error: Option<String>,
+
     active_github_request_id: u64,
 }
 
@@ -39,17 +51,28 @@ pub fn new() -> (RepoOverview, Task<Message>) {
     let state = RepoOverview {
         setup_window: None,
         main_window: Some(id),
+
         selected_directory: None,
         repo_url: String::new(),
+        api: String::new(),
+
+        ai_result: None,
+        ai_load: false,
+        ai_error: None,
+
         project_info: load_config().expect("FAILED TO LOAD CONFIG FILES"),
+
         current_page_on_main: Page::Main,
         selected_project_see_info: None,
+
         github_info: None,
         github_load: false,
         github_error: None,
+
         latest_commit_github_info: None,
         latest_commit_github_load: false,
         latest_commit_github_error: None,
+
         active_github_request_id: 0,
     };
 
@@ -94,31 +117,61 @@ pub fn update(state: &mut RepoOverview, message: Message) -> Task<Message> {
         Message::OpenProject(index) => {
             state.selected_project_see_info = Some(index);
             state.current_page_on_main = Page::Project;
+
             state.github_info = None;
             state.github_load = true;
             state.github_error = None;
+
             state.latest_commit_github_info = None;
             state.latest_commit_github_load = true;
             state.latest_commit_github_error = None;
+
+            state.ai_result = None;
+            state.ai_error = None;
+
             state.active_github_request_id += 1;
             let request_id = state.active_github_request_id;
 
             let project = &state.project_info[index];
+            let repo_url = project.repo_url.clone();
+            let project_name = project.name.clone();
 
-            let (owner, repo_name) = match detect_username_reponame(project.repo_url.clone()) {
-                Ok(data) => data,
+            // GitHub Task
+            let github_task = match detect_username_reponame(repo_url) {
+                Ok((owner, repo_name)) => {
+                    Task::perform(fetch_repo_info(owner, repo_name), move |result| {
+                        Message::GithubInfoLoaded(request_id, result.map_err(|e| e.to_string()))
+                    })
+                }
                 Err(error) => {
-                    println!("Github Error: {error}");
                     state.github_load = false;
                     state.github_error = Some(error);
                     state.latest_commit_github_load = false;
-                    return Task::none();
+                    Task::none()
                 }
             };
 
-            Task::perform(fetch_repo_info(owner, repo_name), move |result| {
-                Message::GithubInfoLoaded(request_id, result.map_err(|error| error.to_string()))
-            })
+            // AI Task
+            let ai_task = if state.api.trim().is_empty() {
+                state.ai_load = false;
+                state.ai_error = Some("API Key is missing".to_string());
+                Task::none()
+            } else {
+                state.ai_load = true;
+
+                let api = state.api.clone();
+
+                Task::perform(
+                    async move {
+                        tokio::task::spawn_blocking(move || runpy::run_python(&api, &project_name))
+                            .await
+                            .map_err(|e| e.to_string())?
+                    },
+                    Message::AICompleted,
+                )
+            };
+
+            Task::batch([github_task, ai_task])
         }
 
         Message::BackToMainPageFromProjectPage => {
@@ -147,6 +200,26 @@ pub fn update(state: &mut RepoOverview, message: Message) -> Task<Message> {
 
         Message::RepoUrlChange(value) => {
             state.repo_url = value;
+            Task::none()
+        }
+
+        Message::ApiChanged(value) => {
+            state.api = value;
+            Task::none()
+        }
+
+        Message::AICompleted(result) => {
+            state.ai_load = false;
+
+            match result {
+                Ok(result) => {
+                    state.ai_result = Some(result);
+                }
+                Err(error) => {
+                    state.ai_error = Some(error);
+                }
+            }
+
             Task::none()
         }
 
@@ -266,6 +339,9 @@ pub fn view(state: &RepoOverview, window: window::Id) -> Element<'_, Message> {
                             state.latest_commit_github_info.as_ref(),
                             state.latest_commit_github_load,
                             state.latest_commit_github_error.as_ref(),
+                            state.ai_result.as_ref(),
+                            state.ai_load,
+                            state.ai_error.as_ref(),
                         )
                     } else {
                         text("Project Not Found").into()
@@ -278,9 +354,11 @@ pub fn view(state: &RepoOverview, window: window::Id) -> Element<'_, Message> {
         .into(),
 
         _ => match state.setup_window {
-            Some(id) if id == window => {
-                setup_page(state.selected_directory.as_deref(), &state.repo_url)
-            }
+            Some(id) if id == window => setup_page(
+                state.selected_directory.as_deref(),
+                &state.repo_url,
+                &state.api,
+            ),
 
             _ => container(text("Unknown window")).into(),
         },

@@ -1,3 +1,4 @@
+
 name: macOS CI
 
 on:
@@ -34,8 +35,25 @@ jobs:
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
 
+      - name: Install Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
+
+      - name: Set up Python environment
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --upgrade pip
+          .venv/bin/python -m pip install -r requirements.txt
+
+      - name: Test Python
+        run: |
+          .venv/bin/python --version
+          .venv/bin/python -m compileall -q ai_analyze
+          .venv/bin/python ai_analyze/ci_smoke_test.py
 
       - name: Show environment
         run: |
