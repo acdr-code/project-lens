@@ -9,7 +9,9 @@
 
 # Project-lens
 
-![License](https://img.shields.io/badge/license-MIT-green)
+![Linux CI](https://github.com/acdr-code/project-lens/actions/workflows/linux.yml/badge.svg)
+![Windows CI](https://github.com/acdr-code/project-lens/actions/workflows/windows.yml/badge.svg)
+![macOS CI](https://github.com/acdr-code/project-lens/actions/workflows/macos.yml/badge.svg)
 
 A desktop application for keeping an eye on your projects.
 

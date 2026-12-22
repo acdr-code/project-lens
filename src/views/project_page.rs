@@ -43,6 +43,25 @@ pub fn project_page<'a>(
         Err(_) => {}
     }
 
+    let header = iced::widget::stack![
+        container(
+            text(project_name)
+                .size(30)
+                .width(Length::Fill)
+                .align_x(alignment::Horizontal::Center)
+        )
+        .width(Length::Fill),
+        row![
+            button("←")
+                .on_press(Message::BackToMainPage)
+                .padding([6, 12])
+                .style(style::buttons::back_button_style),
+            Space::new().width(Length::Fill),
+        ]
+        .align_y(alignment::Vertical::Center),
+    ]
+    .width(Length::Fill);
+
     let git_card = container(
         column![
             text("LOCAL GIT").size(12),
@@ -72,7 +91,7 @@ pub fn project_page<'a>(
 
     let github_content = if github_loading {
         column![text("Loading GitHub information...")]
-    } else if let Some(error) = github_error {
+    } else if let Some(_error) = github_error {
         column![text("Failed to load GitHub repository information.")]
     } else if let Some(info) = github_info {
         column![
@@ -127,7 +146,7 @@ pub fn project_page<'a>(
 
     let latest_commit_content = if latest_github_commit_loading {
         column![text("Loading latest remote commit...")]
-    } else if let Some(error) = latest_github_commit_error {
+    } else if let Some(_error) = latest_github_commit_error {
         column![text("Failed to load GitHub repository information.")]
     } else if let Some(info) = latest_github_commit_info {
         column![
@@ -167,16 +186,7 @@ pub fn project_page<'a>(
         .style(style::cards::project_card_style);
 
     column![
-        row![
-            button("←")
-                .on_press(Message::BackToMainPageFromProjectPage)
-                .padding([6, 12])
-                .style(style::buttons::back_button_style),
-            Space::new().width(Length::Fill),
-            text(project_name).size(30),
-            Space::new().width(Length::Fill),
-        ]
-        .align_y(alignment::Vertical::Center),
+        header,
         git_card,
         github_card,
         latest_commit_card,

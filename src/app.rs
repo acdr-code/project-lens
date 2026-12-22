@@ -9,6 +9,7 @@ use crate::github_data::repository::{detect_username_reponame, fetch_repo_info};
 use crate::message::Message;
 use crate::views::main_page::main_page;
 use crate::views::project_page::project_page;
+use crate::views::settings_page::settings_page;
 use crate::views::setup_page::setup_page;
 use iced::widget::{container, scrollable, text};
 use iced::{Element, Task, window};
@@ -16,6 +17,7 @@ use iced::{Element, Task, window};
 enum Page {
     Main,
     Project,
+    Settings,
 }
 
 pub struct RepoOverview {
@@ -190,8 +192,13 @@ pub fn update(state: &mut RepoOverview, message: Message) -> Task<Message> {
             Task::batch([github_task, ai_task])
         }
 
-        Message::BackToMainPageFromProjectPage => {
+        Message::BackToMainPage => {
             state.current_page_on_main = Page::Main;
+            Task::none()
+        }
+
+        Message::OpenSettings => {
+            state.current_page_on_main = Page::Settings;
             Task::none()
         }
 
@@ -373,15 +380,14 @@ pub fn view(state: &RepoOverview, window: window::Id) -> Element<'_, Message> {
                     text("Project Not Found").into()
                 }
             }
+            Page::Settings => settings_page(&state.api),
         })
         .into(),
 
         _ => match state.setup_window {
-            Some(id) if id == window => setup_page(
-                state.selected_directory.as_deref(),
-                &state.repo_url,
-                &state.api,
-            ),
+            Some(id) if id == window => {
+                setup_page(state.selected_directory.as_deref(), &state.repo_url)
+            }
 
             _ => container(text("Unknown window")).into(),
         },

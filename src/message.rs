@@ -13,7 +13,9 @@ pub enum Message {
 
     OpenProject(usize),
 
-    BackToMainPageFromProjectPage,
+    BackToMainPage,
+
+    OpenSettings,
 
     SetupWindowOpened(iced::window::Id),
 
