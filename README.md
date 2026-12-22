@@ -12,7 +12,6 @@
 ![Linux CI](https://github.com/acdr-code/project-lens/actions/workflows/linux.yml/badge.svg)
 ![Windows CI](https://github.com/acdr-code/project-lens/actions/workflows/windows.yml/badge.svg)
 ![macOS CI](https://github.com/acdr-code/project-lens/actions/workflows/macos.yml/badge.svg)
-![Version](https://img.shields.io/badge/version-0.1.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 A desktop application for keeping an eye on your projects.
