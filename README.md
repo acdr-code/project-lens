@@ -20,6 +20,11 @@ Project-lens brings together useful information about your local Git repositorie
 
 The project is built with Rust and Iced, with Python handling its AI-related functionality.
 
+> [!WARNING]
+> **Project-lens is currently under active development.**
+>
+> This project is not yet complete. Some features may be missing, changed, or unstable.
+
 ## Features
 
 - **Project Overview:** Keep track of your registered local projects.
