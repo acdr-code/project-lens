@@ -1,3 +1,4 @@
+use crate::ai_data::api_handel;
 use crate::ai_data::runpy;
 use crate::data_handel::entry::ProjectEntry;
 use crate::data_handel::storage::{load_config, write_config};
@@ -152,23 +153,38 @@ pub fn update(state: &mut RepoOverview, message: Message) -> Task<Message> {
             };
 
             // AI Task
-            let ai_task = if state.api.trim().is_empty() {
-                state.ai_load = false;
-                state.ai_error = Some("API Key is missing".to_string());
-                Task::none()
-            } else {
-                state.ai_load = true;
+            let ai_task = match api_handel::get_api_key() {
+                Ok(Some(api)) => {
+                    state.ai_load = true;
+                    state.ai_error = None;
 
-                let api = state.api.clone();
-
-                Task::perform(
-                    async move {
-                        tokio::task::spawn_blocking(move || runpy::run_python(&api, &project_name))
+                    Task::perform(
+                        async move {
+                            tokio::task::spawn_blocking(move || {
+                                runpy::run_python(&api, &project_name)
+                            })
                             .await
                             .map_err(|e| e.to_string())?
-                    },
-                    Message::AICompleted,
-                )
+                        },
+                        Message::AICompleted,
+                    )
+                }
+
+                Ok(None) => {
+                    state.ai_load = false;
+                    state.ai_result = None;
+                    state.ai_error = Some("API Key is missing".to_string());
+
+                    Task::none()
+                }
+
+                Err(error) => {
+                    state.ai_load = false;
+                    state.ai_result = None;
+                    state.ai_error = Some(error);
+
+                    Task::none()
+                }
             };
 
             Task::batch([github_task, ai_task])
@@ -287,6 +303,13 @@ pub fn update(state: &mut RepoOverview, message: Message) -> Task<Message> {
 
         Message::CloseSetupViaDoneButton => {
             if let Some(id) = state.setup_window {
+                let api_save_result = api_handel::save_api_key(state.api.as_str());
+
+                match api_save_result {
+                    Ok(result) => result,
+                    Err(error) => eprintln!("Failed to save api: {}", error),
+                }
+
                 if let Some(path) = &state.selected_directory {
                     if let (Some(file_name), Some(writein)) = (
                         path.file_name().and_then(|name| name.to_str()),
