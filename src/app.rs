@@ -1,5 +1,4 @@
-use crate::ai_data::api_handel;
-use crate::ai_data::runpy;
+use crate::ai_data::{api_handel, runpy};
 use crate::data_handel::entry::ProjectEntry;
 use crate::data_handel::storage::{load_config, write_config};
 use crate::github_data::commit::fetch_latest_commit;
@@ -27,6 +26,7 @@ pub struct RepoOverview {
     selected_directory: Option<std::path::PathBuf>,
     repo_url: String,
     api: String,
+    api_configured: bool,
 
     ai_result: Option<String>,
     ai_load: bool,
@@ -58,6 +58,7 @@ pub fn new() -> (RepoOverview, Task<Message>) {
         selected_directory: None,
         repo_url: String::new(),
         api: String::new(),
+        api_configured: matches!(api_handel::get_api_key(), Ok(Some(_))),
 
         ai_result: None,
         ai_load: false,
@@ -231,6 +232,33 @@ pub fn update(state: &mut RepoOverview, message: Message) -> Task<Message> {
             Task::none()
         }
 
+        Message::SaveApiKey => {
+            match api_handel::save_api_key(&state.api) {
+                Ok(()) => {
+                    state.api_configured = true;
+                }
+                Err(error) => {
+                    eprintln!("Failed to save api key: {}", error);
+                }
+            }
+
+            Task::none()
+        }
+
+        Message::DeleteApiKey => {
+            match api_handel::delete_api_key() {
+                Ok(()) => {
+                    state.api.clear();
+                    state.api_configured = false;
+                }
+                Err(error) => {
+                    eprintln!("Failed to delete api key: {}", error);
+                }
+            }
+
+            Task::none()
+        }
+
         Message::AICompleted(result) => {
             state.ai_load = false;
 
@@ -310,13 +338,6 @@ pub fn update(state: &mut RepoOverview, message: Message) -> Task<Message> {
 
         Message::CloseSetupViaDoneButton => {
             if let Some(id) = state.setup_window {
-                let api_save_result = api_handel::save_api_key(state.api.as_str());
-
-                match api_save_result {
-                    Ok(result) => result,
-                    Err(error) => eprintln!("Failed to save api: {}", error),
-                }
-
                 if let Some(path) = &state.selected_directory {
                     if let (Some(file_name), Some(writein)) = (
                         path.file_name().and_then(|name| name.to_str()),
@@ -380,7 +401,7 @@ pub fn view(state: &RepoOverview, window: window::Id) -> Element<'_, Message> {
                     text("Project Not Found").into()
                 }
             }
-            Page::Settings => settings_page(&state.api),
+            Page::Settings => settings_page(&state.api, state.api_configured),
         })
         .into(),
 

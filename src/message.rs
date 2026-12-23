@@ -17,6 +17,10 @@ pub enum Message {
 
     OpenSettings,
 
+    SaveApiKey,
+
+    DeleteApiKey,
+
     SetupWindowOpened(iced::window::Id),
 
     BrowseFolder,

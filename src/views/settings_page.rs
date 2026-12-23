@@ -4,7 +4,7 @@ use iced::Element;
 use iced::widget::{Space, button, column, container, row, text, text_input};
 use iced::{Length, alignment};
 
-pub fn settings_page<'a>(api: &'a String) -> Element<'a, Message> {
+pub fn settings_page<'a>(api: &'a String, api_configured: bool) -> Element<'a, Message> {
     let header = iced::widget::stack![
         container(
             text("Project-lens")
@@ -24,22 +24,32 @@ pub fn settings_page<'a>(api: &'a String) -> Element<'a, Message> {
     ]
     .width(Length::Fill);
 
+    let api_status = if api_configured {
+        text("API Key Status: Configured")
+    } else {
+        text("API Key Status: Not configured")
+    };
+
     let api_card = container(
         column![
             text("API Configuration").size(20),
             text("Manage your OpenRouter API key.").size(12),
+            api_status.size(14),
             text("API Key").size(14),
-            text_input("Your API key here", api)
+            text_input("Enter a new API key", api)
                 .on_input(Message::ApiChanged)
                 .on_paste(Message::ApiChanged)
+                .secure(true)
                 .width(Length::Fill),
             row![
                 button("Save Key")
                     .padding([10, 18])
+                    .on_press(Message::SaveApiKey)
                     .style(style::buttons::default_button_style),
                 Space::new().width(Length::Fill),
                 button("Delete Key")
                     .padding([10, 18])
+                    .on_press(Message::DeleteApiKey)
                     .style(style::buttons::back_button_style),
             ]
             .align_y(alignment::Vertical::Center),
