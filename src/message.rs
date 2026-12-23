@@ -25,6 +25,14 @@ pub enum Message {
 
     SetLightTheme,
 
+    SetMidnightTheme,
+
+    SetHackerTheme,
+
+    SetGithubTheme,
+
+    SetCyberpunkTheme,
+
     SetupWindowOpened(iced::window::Id),
 
     BrowseFolder,

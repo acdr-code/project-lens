@@ -1,6 +1,7 @@
 use crate::ai_data::{api_handel, runpy};
 use crate::data_handel::entry::ProjectEntry;
 use crate::data_handel::storage::{load_config, write_config};
+use crate::data_handel::theme_conf::{load_theme, save_theme};
 use crate::github_data::commit::fetch_latest_commit;
 use crate::github_data::github_commit_info::GitHubCommitInfo;
 use crate::github_data::github_repo_info::GitHubRepoInfo;
@@ -20,9 +21,13 @@ enum Page {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum CurrentTheme {
+pub enum CurrentTheme {
     DarkTheme,
     LightTheme,
+    GithubTheme,
+    CyberpunkTheme,
+    HackerTheme,
+    MidnightTheme,
 }
 
 pub struct RepoOverview {
@@ -77,7 +82,19 @@ pub fn new() -> (RepoOverview, Task<Message>) {
         current_page_on_main: Page::Main,
         selected_project_see_info: None,
 
-        current_theme: CurrentTheme::LightTheme,
+        current_theme: match load_theme() {
+            Some(theme) => match theme.as_str() {
+                "Light" => CurrentTheme::LightTheme,
+                "Dark" => CurrentTheme::DarkTheme,
+                "Github" => CurrentTheme::GithubTheme,
+                "Hacker" => CurrentTheme::HackerTheme,
+                "Midnight" => CurrentTheme::MidnightTheme,
+                "Cyberpunk" => CurrentTheme::CyberpunkTheme,
+                _ => CurrentTheme::LightTheme,
+            },
+
+            None => CurrentTheme::LightTheme,
+        },
 
         github_info: None,
         github_load: false,
@@ -271,11 +288,55 @@ pub fn update(state: &mut RepoOverview, message: Message) -> Task<Message> {
 
         Message::SetLightTheme => {
             state.current_theme = CurrentTheme::LightTheme;
+            let _result = match save_theme("Light".to_string()) {
+                Ok(()) => {}
+                Err(error) => eprintln!("Failed to save theme: {}", error),
+            };
             Task::none()
         }
 
         Message::SetDarkTheme => {
             state.current_theme = CurrentTheme::DarkTheme;
+            let _result = match save_theme("Dark".to_string()) {
+                Ok(()) => {}
+                Err(error) => eprintln!("Failed to save theme: {}", error),
+            };
+            Task::none()
+        }
+
+        Message::SetMidnightTheme => {
+            state.current_theme = CurrentTheme::MidnightTheme;
+            let _result = match save_theme("Midnight".to_string()) {
+                Ok(()) => {}
+                Err(error) => eprintln!("Failed to save theme: {}", error),
+            };
+            Task::none()
+        }
+
+        Message::SetGithubTheme => {
+            state.current_theme = CurrentTheme::GithubTheme;
+            let _result = match save_theme("Github".to_string()) {
+                Ok(()) => {}
+                Err(error) => eprintln!("Failed to save theme: {}", error),
+            };
+            Task::none()
+        }
+
+        Message::SetHackerTheme => {
+            state.current_theme = CurrentTheme::HackerTheme;
+            let _result = match save_theme("Hacker".to_string()) {
+                Ok(()) => {}
+                Err(error) => eprintln!("Failed to save theme: {}", error),
+            };
+            Task::none()
+        }
+
+        Message::SetCyberpunkTheme => {
+            state.current_theme = CurrentTheme::CyberpunkTheme;
+            let _result = match save_theme("Cyberpunk".to_string()) {
+                Ok(()) => {}
+                Err(error) => eprintln!("Failed to save theme: {}", error),
+            };
             Task::none()
         }
 
@@ -421,7 +482,7 @@ pub fn view(state: &RepoOverview, window: window::Id) -> Element<'_, Message> {
                     text("Project Not Found").into()
                 }
             }
-            Page::Settings => settings_page(&state.api, state.api_configured),
+            Page::Settings => settings_page(&state.api, state.api_configured, state.current_theme),
         })
         .into(),
 
@@ -443,5 +504,9 @@ pub fn theme(state: &RepoOverview) -> iced::Theme {
     match state.current_theme {
         CurrentTheme::LightTheme => crate::style::theme::light_theme(),
         CurrentTheme::DarkTheme => crate::style::theme::dark_theme(),
+        CurrentTheme::GithubTheme => crate::style::theme::github_theme(),
+        CurrentTheme::MidnightTheme => crate::style::theme::midnight_theme(),
+        CurrentTheme::HackerTheme => crate::style::theme::hacker_theme(),
+        CurrentTheme::CyberpunkTheme => crate::style::theme::cyberpunk_theme(),
     }
 }
