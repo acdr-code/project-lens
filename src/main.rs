@@ -9,7 +9,7 @@ mod views;
 
 fn main() -> iced::Result {
     iced::daemon(app::new, app::update, app::view)
-        .theme(|_: &app::RepoOverview, _window| Some(style::theme::app_theme()))
+        .theme(|state: &app::RepoOverview, _window| Some(app::theme(state)))
         .subscription(app::subscription)
         .run()
 }

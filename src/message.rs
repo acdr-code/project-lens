@@ -21,6 +21,10 @@ pub enum Message {
 
     DeleteApiKey,
 
+    SetDarkTheme,
+
+    SetLightTheme,
+
     SetupWindowOpened(iced::window::Id),
 
     BrowseFolder,

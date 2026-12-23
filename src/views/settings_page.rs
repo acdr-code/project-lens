@@ -60,11 +60,35 @@ pub fn settings_page<'a>(api: &'a String, api_configured: bool) -> Element<'a, M
     .width(Length::Fill)
     .style(style::cards::project_card_style);
 
+    let theme_card = container(
+        column![
+            text("Appearance").size(20),
+            text("Customize the application appearance.").size(12),
+            text("Theme").size(14),
+            row![
+                button("Dark")
+                    .padding([10, 20])
+                    .on_press(Message::SetDarkTheme)
+                    .style(style::buttons::default_button_style),
+                button("Light")
+                    .padding([10, 20])
+                    .on_press(Message::SetLightTheme)
+                    .style(style::buttons::default_button_style),
+            ]
+            .spacing(12),
+        ]
+        .spacing(12),
+    )
+    .padding(20)
+    .width(Length::Fill)
+    .style(style::cards::project_card_style);
+
     column![
         header,
         text("Settings").size(24),
         text("Manage your application settings.").size(12),
         api_card,
+        theme_card
     ]
     .spacing(16)
     .padding(32)

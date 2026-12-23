@@ -19,6 +19,12 @@ enum Page {
     Settings,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CurrentTheme {
+    DarkTheme,
+    LightTheme,
+}
+
 pub struct RepoOverview {
     setup_window: Option<window::Id>,
     main_window: Option<window::Id>,
@@ -36,6 +42,8 @@ pub struct RepoOverview {
 
     current_page_on_main: Page,
     selected_project_see_info: Option<usize>,
+
+    current_theme: CurrentTheme,
 
     github_info: Option<GitHubRepoInfo>,
     github_load: bool,
@@ -68,6 +76,8 @@ pub fn new() -> (RepoOverview, Task<Message>) {
 
         current_page_on_main: Page::Main,
         selected_project_see_info: None,
+
+        current_theme: CurrentTheme::LightTheme,
 
         github_info: None,
         github_load: false,
@@ -259,6 +269,16 @@ pub fn update(state: &mut RepoOverview, message: Message) -> Task<Message> {
             Task::none()
         }
 
+        Message::SetLightTheme => {
+            state.current_theme = CurrentTheme::LightTheme;
+            Task::none()
+        }
+
+        Message::SetDarkTheme => {
+            state.current_theme = CurrentTheme::DarkTheme;
+            Task::none()
+        }
+
         Message::AICompleted(result) => {
             state.ai_load = false;
 
@@ -417,4 +437,11 @@ pub fn view(state: &RepoOverview, window: window::Id) -> Element<'_, Message> {
 
 pub fn subscription(_state: &RepoOverview) -> iced::Subscription<Message> {
     window::close_events().map(Message::WindowClosed)
+}
+
+pub fn theme(state: &RepoOverview) -> iced::Theme {
+    match state.current_theme {
+        CurrentTheme::LightTheme => crate::style::theme::light_theme(),
+        CurrentTheme::DarkTheme => crate::style::theme::dark_theme(),
+    }
 }
