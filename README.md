@@ -109,7 +109,7 @@ You can use the application without configuring an API key; AI analysis simply w
 
 ## TODO
 
-- [ ] Making a setting page
+- [x] Making a setting page
 - [ ] Selectable options for AI-Analyze
 - [ ] Graph view for local commits
 
