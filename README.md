@@ -79,21 +79,21 @@ make help
 
 #### Build the application
 - Linux:
-```
+```bash
 make buildin-linux
 ```
 - macOS:
-```
+```bash
 make buildin-macos
 ```
 - Windows:
-```
+```bash
 make buildin-windows
 ```
 
 After a successful release build, the executable will be available in:
 
-```text
+```
 target/release/
 ```
 
@@ -123,4 +123,4 @@ For larger changes, opening an issue first is a good way to discuss the idea bef
 
 ## License
 
-Project-lens is licensed under the MIT License. See [LICENSE](LICENSE) for details.
+Project-lens is licensed under the [MIT License](LICENCE).

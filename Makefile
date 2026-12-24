@@ -7,7 +7,7 @@ help:
 	@echo "  make buildin-linux    Build for Linux"
 	@echo "  make buildin-macos    Build for macOS"
 	@echo "  make buildin-windows  Build for Windows"
-	@echo "  make clean    Remove build and Python environments"
+	@echo "  make clean            Remove build and Python environments"
 	@echo ""
 	@echo "  Make sure you have rust and cargo installed       "
 
