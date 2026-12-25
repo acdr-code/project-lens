@@ -14,9 +14,15 @@ pub fn main_page(projects: &[ProjectEntry]) -> Element<'_, Message> {
                 text!("Project Name: {}", project.name),
                 text!("Project Path: {}", project.path.display()),
                 text!("Project repo URL: {}", project.repo_url),
-                button("See Info")
-                    .on_press(Message::OpenProject(index))
-                    .style(style::buttons::default_button_style),
+                row![
+                    button("See Info")
+                        .on_press(Message::OpenProject(index))
+                        .style(style::buttons::default_button_style),
+                    button("Commit Graph")
+                        .on_press(Message::OpenGraph(index))
+                        .style(style::buttons::default_button_style),
+                ]
+                .spacing(10),
             ]
             .spacing(8),
         )

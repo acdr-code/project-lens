@@ -5,9 +5,10 @@ edition = "2024"
 license = "MIT"
 
 [dependencies]
-iced = { version = "0.14", features = ["tokio"] }
+iced = { version = "0.14", features = ["tokio", "canvas"] }
 rfd = "0.18.0"
 git2 = "0.20"
 octocrab = { version = "0.54", default-features = false, features = ["default-client", "follow-redirect", "retry", "rustls", "rustls-ring", "timeout", "tracing"] }
 tokio = { version = "1", features = ["rt"] }
 keyring = "4.2.0"
+graphlay = { version = "=0.5.0", default-features = false }

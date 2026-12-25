@@ -2,11 +2,13 @@ use crate::ai_data::{api_handel, runpy};
 use crate::data_handel::entry::ProjectEntry;
 use crate::data_handel::storage::{load_config, write_config};
 use crate::data_handel::theme_conf::{load_theme, save_theme};
+use crate::git_data::graph::{CommitGraph, build_graph, layout_graph, walk_in_commits};
 use crate::github_data::commit::fetch_latest_commit;
 use crate::github_data::github_commit_info::GitHubCommitInfo;
 use crate::github_data::github_repo_info::GitHubRepoInfo;
 use crate::github_data::repository::{detect_username_reponame, fetch_repo_info};
 use crate::message::Message;
+use crate::views::graph_page::commit_graph_page;
 use crate::views::main_page::main_page;
 use crate::views::project_page::project_page;
 use crate::views::settings_page::settings_page;
@@ -14,10 +16,23 @@ use crate::views::setup_page::setup_page;
 use iced::widget::{container, scrollable, text};
 use iced::{Element, Task, window};
 
+fn load_commit_graph(path: std::path::PathBuf) -> Result<CommitGraph, String> {
+    let repo = git2::Repository::open(path).map_err(|e| e.to_string())?;
+
+    let commits = walk_in_commits(&repo).map_err(|e| e.to_string())?;
+
+    let mut graph = build_graph(&commits);
+
+    layout_graph(&mut graph).map_err(|e| e.to_string())?;
+
+    Ok(graph)
+}
+
 enum Page {
     Main,
     Project,
     Settings,
+    Graph,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -42,6 +57,10 @@ pub struct RepoOverview {
     ai_result: Option<String>,
     ai_load: bool,
     ai_error: Option<String>,
+
+    commit_graph: Option<CommitGraph>,
+    graph_load: bool,
+    graph_error: Option<String>,
 
     project_info: Vec<ProjectEntry>,
 
@@ -76,6 +95,10 @@ pub fn new() -> (RepoOverview, Task<Message>) {
         ai_result: None,
         ai_load: false,
         ai_error: None,
+
+        commit_graph: None,
+        graph_load: false,
+        graph_error: None,
 
         project_info: load_config().expect("FAILED TO LOAD CONFIG FILES"),
 
@@ -222,6 +245,56 @@ pub fn update(state: &mut RepoOverview, message: Message) -> Task<Message> {
 
         Message::BackToMainPage => {
             state.current_page_on_main = Page::Main;
+            Task::none()
+        }
+
+        Message::OpenGraph(index) => {
+            let Some(project) = state.project_info.get(index) else {
+                return Task::none();
+            };
+
+            let path = project.path.clone();
+
+            state.current_page_on_main = Page::Graph;
+            state.commit_graph = None;
+            state.graph_load = true;
+            state.graph_error = None;
+
+            Task::perform(
+                async move {
+                    tokio::task::spawn_blocking(move || load_commit_graph(path))
+                        .await
+                        .map_err(|e| e.to_string())?
+                },
+                Message::GraphLoaded,
+            )
+        }
+
+        Message::GraphLoaded(result) => {
+            state.graph_load = false;
+
+            match result {
+                Ok(graph) => {
+                    for node in graph.nodes.iter().take(5) {
+                        println!("Node: x={}, y={}", node.x, node.y);
+                    }
+
+                    for edge in graph.edges.iter().take(3) {
+                        println!(
+                            "Edge: {:?} -> {:?}, points: {}",
+                            edge.from,
+                            edge.to,
+                            edge.points.len()
+                        );
+                    }
+                    state.commit_graph = Some(graph);
+                }
+                Err(error) => {
+                    println!("Graph loading failed: {error}");
+                    state.graph_error = Some(error);
+                }
+            }
+
             Task::none()
         }
 
@@ -483,6 +556,17 @@ pub fn view(state: &RepoOverview, window: window::Id) -> Element<'_, Message> {
                 }
             }
             Page::Settings => settings_page(&state.api, state.api_configured, state.current_theme),
+            Page::Graph => {
+                if let Some(graph) = &state.commit_graph {
+                    commit_graph_page(graph)
+                } else if state.graph_load {
+                    text("Loading commit graph...").into()
+                } else if let Some(error) = &state.graph_error {
+                    text(format!("Failed to load graph: {error}")).into()
+                } else {
+                    text("No graph available").into()
+                }
+            }
         })
         .into(),
 

@@ -1,3 +1,4 @@
+use crate::git_data::graph::CommitGraph;
 use crate::github_data::github_commit_info::GitHubCommitInfo;
 use crate::github_data::github_repo_info::GitHubRepoInfo;
 
@@ -14,6 +15,10 @@ pub enum Message {
     OpenProject(usize),
 
     BackToMainPage,
+
+    OpenGraph(usize),
+
+    GraphLoaded(Result<CommitGraph, String>),
 
     OpenSettings,
 
