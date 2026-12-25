@@ -29,10 +29,12 @@ pub fn back_button_style(_theme: &iced::Theme, _status: button::Status) -> butto
     }
 }
 
-pub fn add_project_button_style(_theme: &iced::Theme, _status: button::Status) -> button::Style {
+pub fn add_project_button_style(theme: &iced::Theme, _status: button::Status) -> button::Style {
+    let palette = theme.extended_palette();
+
     button::Style {
-        background: Some(Background::Color(Color::from_rgb8(75, 170, 170))),
-        text_color: Color::WHITE,
+        background: Some(Background::Color(palette.success.base.color)),
+        text_color: palette.success.base.text,
         border: Border {
             radius: 18.0.into(),
             width: 0.0,
