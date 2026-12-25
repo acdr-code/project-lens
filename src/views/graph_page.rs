@@ -130,12 +130,44 @@ impl<Message> canvas::Program<Message> for GraphCanvas<'_> {
 
         for node in &self.graph.nodes {
             let position = transform(node.x, node.y);
-            let circle = canvas::Path::circle(position, 25.0);
 
+            let circle = canvas::Path::circle(position, 8.0);
             frame.fill(&circle, node_color);
+
+            let short_id = node.commit_id.to_string();
+            let short_id = &short_id[..7];
+
+            let commit_id = canvas::Text {
+                content: format!("{short_id}…"),
+                position: Point::new(position.x - 100.0, position.y - 7.0),
+                color: palette.text,
+                size: iced::Pixels(12.0),
+                ..canvas::Text::default()
+            };
+
+            let message = canvas::Text {
+                content: truncate_message(&node.message, 28),
+                position: Point::new(position.x + 16.0, position.y - 7.0),
+                color: palette.text,
+                size: iced::Pixels(13.0),
+                ..canvas::Text::default()
+            };
+
+            frame.fill_text(commit_id);
+            frame.fill_text(message);
         }
 
         vec![frame.into_geometry()]
+    }
+}
+
+fn truncate_message(message: &str, max_chars: usize) -> String {
+    let message = message.lines().next().unwrap_or("");
+
+    if message.chars().count() > max_chars {
+        format!("{}...", message.chars().take(max_chars).collect::<String>())
+    } else {
+        message.to_string()
     }
 }
 

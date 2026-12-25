@@ -6,6 +6,7 @@ use std::collections::HashMap;
 pub(crate) struct CommitNode {
     pub(crate) id: Oid,
     pub(crate) parents: Vec<Oid>,
+    pub(crate) message: String,
 }
 
 #[derive(Debug, Clone)]
@@ -17,6 +18,7 @@ pub(crate) struct GraphPoint {
 #[derive(Debug, Clone)]
 pub(crate) struct GraphNode {
     pub(crate) commit_id: Oid,
+    pub(crate) message: String,
     pub(crate) x: f64,
     pub(crate) y: f64,
 }
@@ -45,7 +47,16 @@ pub fn walk_in_commits(repo: &Repository) -> Result<Vec<CommitNode>, git2::Error
         let commit_obj = repo.find_commit(id)?;
         let parents: Vec<Oid> = commit_obj.parent_ids().collect();
 
-        commits_data.push(CommitNode { id, parents });
+        let message = commit_obj
+            .summary()
+            .unwrap_or("(no commit message)")
+            .to_string();
+
+        commits_data.push(CommitNode {
+            id,
+            parents,
+            message,
+        });
     }
 
     Ok(commits_data)
@@ -58,6 +69,7 @@ pub fn build_graph(commits: &[CommitNode]) -> CommitGraph {
     for commit in commits {
         graph_nodes.push(GraphNode {
             commit_id: commit.id,
+            message: commit.message.clone(),
             x: 0.0,
             y: 0.0,
         });
