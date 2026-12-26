@@ -8,11 +8,13 @@ use crate::github_data::github_commit_info::GitHubCommitInfo;
 use crate::github_data::github_repo_info::GitHubRepoInfo;
 use crate::github_data::repository::{detect_username_reponame, fetch_repo_info};
 use crate::message::Message;
+use crate::test_handel::test_main::run_test;
 use crate::views::graph_page::commit_graph_page;
 use crate::views::main_page::main_page;
 use crate::views::project_page::project_page;
 use crate::views::settings_page::settings_page;
 use crate::views::setup_page::setup_page;
+use crate::views::test_page::test_page;
 use iced::widget::{container, scrollable, text};
 use iced::{Element, Task, window};
 
@@ -33,6 +35,7 @@ enum Page {
     Project,
     Settings,
     Graph,
+    Test,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -61,6 +64,10 @@ pub struct RepoOverview {
     commit_graph: Option<CommitGraph>,
     graph_load: bool,
     graph_error: Option<String>,
+
+    test_path: Option<std::path::PathBuf>,
+    test_result: Option<String>,
+    test_load: bool,
 
     project_info: Vec<ProjectEntry>,
 
@@ -99,6 +106,10 @@ pub fn new() -> (RepoOverview, Task<Message>) {
         commit_graph: None,
         graph_load: false,
         graph_error: None,
+
+        test_path: None,
+        test_load: false,
+        test_result: None,
 
         project_info: load_config().expect("FAILED TO LOAD CONFIG FILES"),
 
@@ -296,6 +307,76 @@ pub fn update(state: &mut RepoOverview, message: Message) -> Task<Message> {
             }
 
             Task::none()
+        }
+
+        Message::OpenTest(index) => {
+            state.selected_project_see_info = Some(index);
+            state.current_page_on_main = Page::Test;
+
+            Task::none()
+        }
+
+        Message::RunTest => {
+            state.test_load = true;
+            state.test_result = None;
+
+            let test_path = state
+                .selected_project_see_info
+                .and_then(|index| state.project_info.get(index))
+                .and_then(|project| project.test_path.clone());
+
+            match test_path {
+                Some(path) => Task::perform(
+                    async move {
+                        let (sender, receiver) = futures::channel::oneshot::channel();
+
+                        std::thread::spawn(move || {
+                            let result = run_test(&path).map_err(|error| error.to_string());
+
+                            let _ = sender.send(result);
+                        });
+
+                        receiver.await.unwrap_or_else(|_| {
+                            Err("Test execution thread stopped unexpectedly".to_string())
+                        })
+                    },
+                    Message::TestCompleted,
+                ),
+
+                None => Task::done(Message::TestCompleted(Err(
+                    "No test file selected for this project.".to_string(),
+                ))),
+            }
+        }
+
+        Message::TestCompleted(result) => {
+            state.test_load = false;
+
+            state.test_result = Some(match result {
+                Ok(output) => output,
+                Err(error) => format!("Test Error:\n{error}"),
+            });
+
+            Task::none()
+        }
+
+        Message::BrowseTestFile => Task::perform(
+            async {
+                rfd::AsyncFileDialog::new()
+                    .pick_file()
+                    .await
+                    .map(|handle| handle.path().to_path_buf())
+            },
+            |path| Message::TestFileSelected(path),
+        ),
+
+        Message::TestFileSelected(path) => {
+            if let Some(path) = path {
+                state.test_path = Some(path);
+                Task::none()
+            } else {
+                Task::none()
+            }
         }
 
         Message::OpenSettings => {
@@ -498,7 +579,13 @@ pub fn update(state: &mut RepoOverview, message: Message) -> Task<Message> {
                         path.to_str(),
                     ) {
                         let filename = format!("projects/{}.conf", file_name);
-                        let contents = format!("{}\n{}", writein, state.repo_url);
+                        let test_path = state
+                            .test_path
+                            .as_deref()
+                            .map(|path| path.to_string_lossy().into_owned())
+                            .unwrap_or_default();
+
+                        let contents = format!("{}\n{}\n{}", writein, state.repo_url, test_path);
 
                         match write_config(&contents, &filename) {
                             Ok(()) => {
@@ -567,13 +654,26 @@ pub fn view(state: &RepoOverview, window: window::Id) -> Element<'_, Message> {
                     text("No graph available").into()
                 }
             }
+            Page::Test => {
+                if let Some(index) = state.selected_project_see_info {
+                    if let Some(project) = state.project_info.get(index) {
+                        test_page(&project.name, state.test_result.as_deref(), state.test_load)
+                    } else {
+                        text("Project Not Found").into()
+                    }
+                } else {
+                    text("Project Not Found").into()
+                }
+            }
         })
         .into(),
 
         _ => match state.setup_window {
-            Some(id) if id == window => {
-                setup_page(state.selected_directory.as_deref(), &state.repo_url)
-            }
+            Some(id) if id == window => setup_page(
+                state.selected_directory.as_deref(),
+                state.test_path.as_deref(),
+                &state.repo_url,
+            ),
 
             _ => container(text("Unknown window")).into(),
         },

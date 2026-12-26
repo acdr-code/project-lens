@@ -21,6 +21,9 @@ pub fn main_page(projects: &[ProjectEntry]) -> Element<'_, Message> {
                     button("Commit Graph")
                         .on_press(Message::OpenGraph(index))
                         .style(style::buttons::default_button_style),
+                    button("Test")
+                        .on_press(Message::OpenTest(index))
+                        .style(style::buttons::default_button_style),
                 ]
                 .spacing(10),
             ]

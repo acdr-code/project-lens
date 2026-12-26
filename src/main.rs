@@ -5,6 +5,7 @@ mod git_data;
 mod github_data;
 mod message;
 mod style;
+mod test_handel;
 mod views;
 
 fn main() -> iced::Result {

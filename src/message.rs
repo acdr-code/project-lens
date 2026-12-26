@@ -20,6 +20,16 @@ pub enum Message {
 
     GraphLoaded(Result<CommitGraph, String>),
 
+    OpenTest(usize),
+
+    RunTest,
+
+    TestCompleted(Result<String, String>),
+
+    BrowseTestFile,
+
+    TestFileSelected(Option<std::path::PathBuf>),
+
     OpenSettings,
 
     SaveApiKey,

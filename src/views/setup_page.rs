@@ -4,11 +4,21 @@ use iced::Element;
 use iced::widget::{button, column, container, text, text_input};
 use std::path::Path;
 
-pub fn setup_page<'a>(path: Option<&'a Path>, repo_url: &'a str) -> Element<'a, Message> {
+pub fn setup_page<'a>(
+    path: Option<&'a Path>,
+    test_path: Option<&'a Path>,
+    repo_url: &'a str,
+) -> Element<'a, Message> {
     let path_content = if let Some(path) = path {
         text(path.display().to_string())
     } else {
         text("No folder selected")
+    };
+
+    let test_path_content = if let Some(path) = test_path {
+        text(path.display().to_string())
+    } else {
+        text("No test file selected")
     };
 
     let setup_card = container(
@@ -18,6 +28,11 @@ pub fn setup_page<'a>(path: Option<&'a Path>, repo_url: &'a str) -> Element<'a, 
                 .on_press(Message::BrowseFolder)
                 .style(style::buttons::default_button_style),
             path_content,
+            text("Test File").size(18),
+            button("Browse Test File")
+                .on_press(Message::BrowseTestFile)
+                .style(style::buttons::default_button_style),
+            test_path_content,
             text("GitHub Repository URL").size(18),
             text_input("https://github.com/owner/repository", repo_url)
                 .on_input(Message::RepoUrlChange)
