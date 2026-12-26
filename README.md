@@ -107,6 +107,9 @@ The Python component receives the key when an AI analysis is requested.
 
 You can use the application without configuring an API key; AI analysis simply won't be available.
 
+## TODO
+[ ] Add test section for projects
+[ ] Add liquid glass theme
 
 ## Contributing
 
