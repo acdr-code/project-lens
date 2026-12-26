@@ -31,10 +31,11 @@ pub fn run_test(path: &std::path::Path) -> io::Result<String> {
         let stdout = String::from_utf8_lossy(&output.stdout);
         let stderr = String::from_utf8_lossy(&output.stderr);
 
-        results.push(format!(
-            "Command: {}\nStatus: {}\nstdout:\n{}\nstderr:\n{}",
-            parts[0], output.status, stdout, stderr
-        ));
+        let command_output = format!("{stdout}{stderr}");
+
+        if !command_output.is_empty() {
+            results.push(command_output);
+        }
     }
 
     Ok(results.join("\n\n"))
