@@ -1,6 +1,7 @@
 use crate::git_data::graph::CommitGraph;
 use crate::github_data::github_commit_info::GitHubCommitInfo;
 use crate::github_data::github_repo_info::GitHubRepoInfo;
+use crate::github_data::language_data::LanguageInfo;
 
 #[derive(Debug, Clone)]
 pub enum Message {
@@ -19,6 +20,10 @@ pub enum Message {
     OpenGraph(usize),
 
     GraphLoaded(Result<CommitGraph, String>),
+
+    LoadLanguageInfo,
+
+    LanguageInfoLoaded(Result<Vec<LanguageInfo>, String>),
 
     OpenTest(usize),
 

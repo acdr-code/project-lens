@@ -6,6 +6,7 @@ use crate::git_data::graph::{CommitGraph, build_graph, layout_graph, walk_in_com
 use crate::github_data::commit::fetch_latest_commit;
 use crate::github_data::github_commit_info::GitHubCommitInfo;
 use crate::github_data::github_repo_info::GitHubRepoInfo;
+use crate::github_data::language_data::{LanguageInfo, get_all_language_info};
 use crate::github_data::repository::{detect_username_reponame, fetch_repo_info};
 use crate::message::Message;
 use crate::test_handel::test_main::run_test;
@@ -65,6 +66,10 @@ pub struct RepoOverview {
     graph_load: bool,
     graph_error: Option<String>,
 
+    language_info: Option<Vec<LanguageInfo>>,
+    language_loading: bool,
+    language_error: Option<String>,
+
     test_path: Option<std::path::PathBuf>,
     test_result: Option<String>,
     test_load: bool,
@@ -107,6 +112,10 @@ pub fn new() -> (RepoOverview, Task<Message>) {
         graph_load: false,
         graph_error: None,
 
+        language_info: None,
+        language_loading: false,
+        language_error: None,
+
         test_path: None,
         test_load: false,
         test_result: None,
@@ -141,7 +150,10 @@ pub fn new() -> (RepoOverview, Task<Message>) {
         active_github_request_id: 0,
     };
 
-    (state, task.discard())
+    (
+        state,
+        Task::batch([task.discard(), Task::done(Message::LoadLanguageInfo)]),
+    )
 }
 
 pub fn update(state: &mut RepoOverview, message: Message) -> Task<Message> {
@@ -303,6 +315,39 @@ pub fn update(state: &mut RepoOverview, message: Message) -> Task<Message> {
                 Err(error) => {
                     println!("Graph loading failed: {error}");
                     state.graph_error = Some(error);
+                }
+            }
+
+            Task::none()
+        }
+
+        Message::LoadLanguageInfo => {
+            state.language_loading = true;
+            state.language_error = None;
+
+            let projects = state.project_info.clone();
+
+            Task::perform(
+                async move {
+                    get_all_language_info(&projects)
+                        .await
+                        .map_err(|error| error.to_string())
+                },
+                Message::LanguageInfoLoaded,
+            )
+        }
+
+        Message::LanguageInfoLoaded(result) => {
+            state.language_loading = false;
+
+            match result {
+                Ok(info) => {
+                    state.language_info = Some(info);
+                    state.language_error = None;
+                }
+                Err(error) => {
+                    state.language_error = Some(error);
+                    state.language_info = None;
                 }
             }
 
@@ -619,7 +664,12 @@ pub fn update(state: &mut RepoOverview, message: Message) -> Task<Message> {
 pub fn view(state: &RepoOverview, window: window::Id) -> Element<'_, Message> {
     match state.main_window {
         Some(id) if id == window => scrollable(match state.current_page_on_main {
-            Page::Main => main_page(&state.project_info),
+            Page::Main => main_page(
+                &state.project_info,
+                state.language_info.as_deref(),
+                state.language_loading,
+                state.language_error.as_deref(),
+            ),
             Page::Project => {
                 if let Some(index) = state.selected_project_see_info {
                     if let Some(project) = state.project_info.get(index) {
