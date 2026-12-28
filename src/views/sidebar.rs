@@ -19,14 +19,14 @@ pub fn project_sidebar<'a>(
     active: SidebarSection,
 ) -> Element<'a, Message> {
     let general = sidebar_button(
-        "▣",
+        "⌁",
         "General Info",
         active == SidebarSection::GeneralInfo,
         selected_index.map(Message::OpenProject),
     );
 
     let graph = sidebar_button(
-        "⌘",
+        "⑂",
         "Commit Graph",
         active == SidebarSection::CommitGraph,
         selected_index.map(Message::OpenGraph),
@@ -51,7 +51,7 @@ pub fn project_sidebar<'a>(
             Space::new().height(Length::Fill),
             rule::horizontal(1),
             button(
-                row![text("←").size(16), text("All Projects").size(12),]
+                row![text("⌂").size(16), text("All Projects").size(12),]
                     .spacing(9)
                     .align_y(iced::Alignment::Center)
             )
