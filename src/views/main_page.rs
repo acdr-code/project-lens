@@ -34,9 +34,7 @@ impl<Message> canvas::Program<Message> for LanguageCharts<'_> {
         let colors = style::language_graph_style::language_colors(theme);
         let text_color = theme.palette().text;
 
-        // Pie chart
         let center = Point::new(bounds.width * 0.20, bounds.height / 2.0);
-
         let radius = (bounds.height * 0.32).min(68.0);
 
         let mut start_angle = -TAU / 4.0;
@@ -65,11 +63,9 @@ impl<Message> canvas::Program<Message> for LanguageCharts<'_> {
             builder.close();
 
             frame.fill(&builder.build(), colors[index % colors.len()]);
-
             start_angle += sweep;
         }
 
-        // Bar chart
         let max_bytes = self
             .languages
             .iter()
@@ -88,7 +84,6 @@ impl<Message> canvas::Program<Message> for LanguageCharts<'_> {
             let y = 12.0 + index as f32 * row_height;
             let color = colors[index % colors.len()];
 
-            // Language name
             frame.fill_text(canvas::Text {
                 content: truncate_language_name(&language.name, 22),
                 position: Point::new(chart_left, y),
@@ -97,7 +92,6 @@ impl<Message> canvas::Program<Message> for LanguageCharts<'_> {
                 ..canvas::Text::default()
             });
 
-            // Percentage
             frame.fill_text(canvas::Text {
                 content: format!("{:.1}%", language.percentage),
                 position: Point::new(bounds.width - 55.0, y),
@@ -106,7 +100,6 @@ impl<Message> canvas::Program<Message> for LanguageCharts<'_> {
                 ..canvas::Text::default()
             });
 
-            // Bar background
             let background = canvas::Path::rectangle(
                 Point::new(chart_left, y + 19.0),
                 Size::new(chart_width, bar_height),
@@ -117,7 +110,6 @@ impl<Message> canvas::Program<Message> for LanguageCharts<'_> {
                 Color::from_rgba(text_color.r, text_color.g, text_color.b, 0.12),
             );
 
-            // Actual bar
             let width = chart_width * language.bytes as f32 / max_bytes as f32;
 
             let bar = canvas::Path::rectangle(
@@ -140,55 +132,108 @@ fn truncate_language_name(name: &str, max_chars: usize) -> String {
     }
 }
 
+struct DashedDivider;
+
+impl<Message> canvas::Program<Message> for DashedDivider {
+    type State = ();
+
+    fn draw(
+        &self,
+        _state: &(),
+        renderer: &Renderer,
+        theme: &Theme,
+        bounds: Rectangle,
+        _cursor: mouse::Cursor,
+    ) -> Vec<canvas::Geometry> {
+        let mut frame = canvas::Frame::new(renderer, bounds.size());
+
+        let color = theme.palette().text;
+
+        let dash_height: f32 = 5.0;
+        let gap = 5.0;
+        let center_x = bounds.width / 2.0;
+
+        let mut y = 0.0;
+
+        while y < bounds.height {
+            let height = dash_height.min(bounds.height - y);
+
+            let dash =
+                canvas::Path::line(Point::new(center_x, y), Point::new(center_x, y + height));
+
+            frame.stroke(
+                &dash,
+                canvas::Stroke::default()
+                    .with_color(Color::from_rgba(color.r, color.g, color.b, 0.35))
+                    .with_width(1.0),
+            );
+
+            y += dash_height + gap;
+        }
+
+        vec![frame.into_geometry()]
+    }
+}
+
 pub fn main_page<'a>(
     projects: &'a [ProjectEntry],
     language_info: Option<&'a [LanguageInfo]>,
     language_loading: bool,
     language_error: Option<&'a str>,
 ) -> Element<'a, Message> {
-    // Project cards
     let mut project_list: iced::widget::Column<'_, Message> = iced::widget::Column::new();
 
     for (index, project) in projects.iter().enumerate() {
-        let project_card = container(
-            column![
-                // Project name
-                row![
-                    text("PROJECT").size(10),
-                    Space::new().width(Length::Fill),
-                    text(format!("#{:02}", index + 1)).size(11),
-                ]
-                .align_y(Alignment::Center),
-                text(&project.name).size(20),
-                // Project directory
-                column![
-                    text("DIRECTORY").size(10),
-                    text(project.path.display().to_string())
-                        .font(iced::Font::MONOSPACE)
-                        .size(12),
-                ]
-                .spacing(5),
-                // GitHub repository
-                column![
-                    text("GITHUB REPOSITORY").size(10),
-                    text(&project.repo_url).font(iced::Font::MONOSPACE).size(12),
-                ]
-                .spacing(5),
-                // Actions
-                row![
-                    button("See Info")
-                        .on_press(Message::OpenProject(index))
-                        .style(style::buttons::default_button_style),
-                    button("Commit Graph")
-                        .on_press(Message::OpenGraph(index))
-                        .style(style::buttons::default_button_style),
-                    button("Test")
-                        .on_press(Message::OpenTest(index))
-                        .style(style::buttons::default_button_style),
-                ]
-                .spacing(10),
+        let project_information = column![
+            row![
+                text("PROJECT").size(10),
+                Space::new().width(Length::Fill),
+                text(format!("#{:02}", index + 1)).size(11),
             ]
-            .spacing(12),
+            .align_y(Alignment::Center),
+            text(&project.name).size(20),
+            column![
+                text("DIRECTORY").size(10),
+                text(project.path.display().to_string())
+                    .font(iced::Font::MONOSPACE)
+                    .size(12),
+            ]
+            .spacing(5),
+            column![
+                text("GITHUB REPOSITORY").size(10),
+                text(&project.repo_url).font(iced::Font::MONOSPACE).size(12),
+            ]
+            .spacing(5),
+        ]
+        .spacing(12)
+        .width(Length::Fill);
+
+        let open_button = button(
+            container(
+                text("→")
+                    .size(27)
+                    .width(Length::Fill)
+                    .align_x(alignment::Horizontal::Center),
+            )
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .center_y(Length::Fill),
+        )
+        .on_press(Message::OpenProject(index))
+        .style(style::buttons::default_button_style)
+        .width(Length::Fixed(48.0))
+        .height(Length::Fill);
+
+        let project_card = container(
+            row![
+                project_information,
+                canvas(DashedDivider)
+                    .width(Length::Fixed(14.0))
+                    .height(Length::Fill),
+                open_button,
+            ]
+            .spacing(12)
+            .align_y(Alignment::Center),
         )
         .padding(18)
         .width(Length::Fill)
@@ -197,7 +242,6 @@ pub fn main_page<'a>(
         project_list = project_list.push(project_card);
     }
 
-    // Header
     let header = iced::widget::stack![
         container(
             text("Project-lens")
@@ -217,7 +261,6 @@ pub fn main_page<'a>(
     ]
     .width(Length::Fill);
 
-    // Language chart content
     let language_content: Element<'_, Message> = if language_loading {
         text("Loading language statistics...").into()
     } else if let Some(error) = language_error {
@@ -237,14 +280,12 @@ pub fn main_page<'a>(
         text("Language statistics are not loaded yet").into()
     };
 
-    // Language card
     let language_card =
         container(column![text("Language Distribution").size(20), language_content,].spacing(14))
             .padding(20)
             .width(Length::Fill)
             .style(style::cards::project_card_style);
 
-    // Add project button
     let add_project_button = button(
         row![text("＋").size(22), text("Add Project").size(15),]
             .spacing(8)

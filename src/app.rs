@@ -15,9 +15,10 @@ use crate::views::main_page::main_page;
 use crate::views::project_page::project_page;
 use crate::views::settings_page::settings_page;
 use crate::views::setup_page::setup_page;
+use crate::views::sidebar::{self, SidebarSection};
 use crate::views::test_page::test_page;
-use iced::widget::{container, scrollable, text};
-use iced::{Element, Task, window};
+use iced::widget::{container, row, scrollable, text};
+use iced::{Element, Length, Task, window};
 
 fn load_commit_graph(path: std::path::PathBuf) -> Result<CommitGraph, String> {
     let repo = git2::Repository::open(path).map_err(|e| e.to_string())?;
@@ -661,17 +662,40 @@ pub fn update(state: &mut RepoOverview, message: Message) -> Task<Message> {
     }
 }
 
+fn project_workspace<'a>(
+    state: &'a RepoOverview,
+    active: SidebarSection,
+    content: Element<'a, Message>,
+) -> Element<'a, Message> {
+    let project_name = state
+        .selected_project_see_info
+        .and_then(|index| state.project_info.get(index))
+        .map(|project| project.name.as_str())
+        .unwrap_or("Project");
+
+    row![
+        sidebar::project_sidebar(project_name, state.selected_project_see_info, active,),
+        scrollable(content).width(Length::Fill).height(Length::Fill),
+    ]
+    .spacing(14)
+    .width(Length::Fill)
+    .height(Length::Fill)
+    .into()
+}
+
 pub fn view(state: &RepoOverview, window: window::Id) -> Element<'_, Message> {
     match state.main_window {
-        Some(id) if id == window => scrollable(match state.current_page_on_main {
-            Page::Main => main_page(
+        Some(id) if id == window => match state.current_page_on_main {
+            Page::Main => scrollable(main_page(
                 &state.project_info,
                 state.language_info.as_deref(),
                 state.language_loading,
                 state.language_error.as_deref(),
-            ),
+            ))
+            .into(),
+
             Page::Project => {
-                if let Some(index) = state.selected_project_see_info {
+                let content = if let Some(index) = state.selected_project_see_info {
                     if let Some(project) = state.project_info.get(index) {
                         project_page(
                             project,
@@ -690,11 +714,13 @@ pub fn view(state: &RepoOverview, window: window::Id) -> Element<'_, Message> {
                     }
                 } else {
                     text("Project Not Found").into()
-                }
+                };
+
+                project_workspace(state, SidebarSection::GeneralInfo, content)
             }
-            Page::Settings => settings_page(&state.api, state.api_configured, state.current_theme),
+
             Page::Graph => {
-                if let Some(graph) = &state.commit_graph {
+                let content = if let Some(graph) = &state.commit_graph {
                     commit_graph_page(graph)
                 } else if state.graph_load {
                     text("Loading commit graph...").into()
@@ -702,10 +728,13 @@ pub fn view(state: &RepoOverview, window: window::Id) -> Element<'_, Message> {
                     text(format!("Failed to load graph: {error}")).into()
                 } else {
                     text("No graph available").into()
-                }
+                };
+
+                project_workspace(state, SidebarSection::CommitGraph, content)
             }
+
             Page::Test => {
-                if let Some(index) = state.selected_project_see_info {
+                let content = if let Some(index) = state.selected_project_see_info {
                     if let Some(project) = state.project_info.get(index) {
                         test_page(&project.name, state.test_result.as_deref(), state.test_load)
                     } else {
@@ -713,10 +742,18 @@ pub fn view(state: &RepoOverview, window: window::Id) -> Element<'_, Message> {
                     }
                 } else {
                     text("Project Not Found").into()
-                }
+                };
+
+                project_workspace(state, SidebarSection::TestRunner, content)
             }
-        })
-        .into(),
+
+            Page::Settings => scrollable(settings_page(
+                &state.api,
+                state.api_configured,
+                state.current_theme,
+            ))
+            .into(),
+        },
 
         _ => match state.setup_window {
             Some(id) if id == window => setup_page(

@@ -7,7 +7,7 @@ use crate::message::Message;
 use crate::style;
 use git2::Repository;
 use iced::Element;
-use iced::widget::{Space, button, column, container, row, rule, text};
+use iced::widget::{column, container, row, rule, text};
 use iced::{Length, alignment};
 
 pub fn project_page<'a>(
@@ -43,23 +43,12 @@ pub fn project_page<'a>(
         Err(_) => {}
     }
 
-    let header = iced::widget::stack![
-        container(
-            text(project_name)
-                .size(30)
-                .width(Length::Fill)
-                .align_x(alignment::Horizontal::Center)
-        )
-        .width(Length::Fill),
-        row![
-            button("←")
-                .on_press(Message::BackToMainPage)
-                .padding([6, 12])
-                .style(style::buttons::back_button_style),
-            Space::new().width(Length::Fill),
-        ]
-        .align_y(alignment::Vertical::Center),
-    ]
+    let header = container(
+        text(project_name)
+            .size(30)
+            .width(Length::Fill)
+            .align_x(alignment::Horizontal::Center),
+    )
     .width(Length::Fill);
 
     let git_card = container(
