@@ -162,7 +162,11 @@ pub fn project_page<'a>(
     let ai_message = if ai_load {
         column![text("Loading AI-Analyze result")]
     } else if let Some(error) = ai_error {
-        column![text(error)] //debug mode
+        column![text(if error == "API Key is missing" {
+            "API Key is missing. Please configure it in Settings."
+        } else {
+            "AI analysis failed. Please check your API key and connection."
+        })]
     } else if let Some(info) = ai_info {
         column![text(info).size(16)].spacing(12)
     } else {

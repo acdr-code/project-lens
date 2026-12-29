@@ -26,7 +26,7 @@ pub fn run_python(api: &str, project_name: &str) -> Result<String, String> {
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|e| format!("Failed to start Python: {e}"))?; //debug mode
+        .map_err(|e| format!("Failed to start Python: {e}"))?;
 
     if let Some(mut stdin) = child.stdin.take() {
         writeln!(stdin, "{api}").map_err(|e| e.to_string())?;
@@ -37,6 +37,6 @@ pub fn run_python(api: &str, project_name: &str) -> Result<String, String> {
     if output.status.success() {
         Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
     } else {
-        Err(String::from_utf8_lossy(&output.stderr).trim().to_string()) //debug mode
+        Err(String::from_utf8_lossy(&output.stderr).trim().to_string())
     }
 }

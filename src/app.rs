@@ -548,6 +548,7 @@ pub fn update(state: &mut RepoOverview, message: Message) -> Task<Message> {
                     state.ai_result = Some(result);
                 }
                 Err(error) => {
+                    eprintln!("AI analyze failed: {}", error);
                     state.ai_error = Some(error);
                 }
             }
@@ -724,8 +725,8 @@ pub fn view(state: &RepoOverview, window: window::Id) -> Element<'_, Message> {
                     commit_graph_page(graph)
                 } else if state.graph_load {
                     text("Loading commit graph...").into()
-                } else if let Some(error) = &state.graph_error {
-                    text(format!("Failed to load graph: {error}")).into()
+                } else if state.graph_error.is_some() {
+                    text("Failed to load commit graph. Make sure the selected folder is a valid Git repository.").into()
                 } else {
                     text("No graph available").into()
                 };
